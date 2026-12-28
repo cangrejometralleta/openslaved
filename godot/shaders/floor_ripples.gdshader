@@ -28,7 +28,8 @@ void fragment() {
 	tile_fill = mix(tile_fill, bleed_col, bleed_edge * (0.30 + energy * 0.35));
 	vec3 strobe_floor = mix(grid_col, tile_fill, inside_tile);
 
-	vec3 gentle_fill = mix(vec3(0.12, 0.11, 0.09), vec3(0.18, 0.22, 0.19), pop_tile * 0.4);
+	// In gentle mode paper_col is the dark violet of Palette.GENTLE_CHORD.
+	vec3 gentle_fill = paper_col * (1.0 + pop_tile * 0.35);
 	vec3 gentle_floor = mix(vec3(0.36, 0.42, 0.36), gentle_fill, inside_tile);
 
 	ALBEDO = mix(strobe_floor, gentle_floor, gentle);

@@ -2,32 +2,35 @@ class_name Palette
 
 # Authentic Slave of God risograph chords and fixture colors.
 
-const BACKGROUND := Color("#12100c")
-const FOG := Color("#16130e")
-const FLOOR_DARK := Color("#17130c")
+# House black: the violet near-black of the idle eye, shared by the rooms, fixtures and strobe ink.
+# Kept a step away from SCREEN_INK so the strobe pass never mistakes the room for the eye.
+const CLUB_BLACK := Color("#120722")
+const BACKGROUND := CLUB_BLACK
+const FOG := Color("#170a28")
+const FLOOR_DARK := Color("#160a26")
 const FLOOR_LIGHT := Color("#faf1c8")
 const FLOOR_RESTROOM := Color("#233329")
-const CEILING := Color("#12100c")
-const WALL_LEFT := Color("#1c1712")
-const WALL_RIGHT := Color("#1a1712")
-const WALL_REAR := Color("#181510")
+const CEILING := CLUB_BLACK
+const WALL_LEFT := Color("#1c0f2e")
+const WALL_RIGHT := Color("#1b0e2c")
+const WALL_REAR := Color("#190d2a")
 const WALL_RESTROOM := Color("#26292e")
-const WALL_ENTRANCE := Color("#1c1814")
+const WALL_ENTRANCE := Color("#1f0c40") # Extra violet: the warm lights gray it out.
 const WALL_SMOKING := Color("#14181c")
 
-const BAR_BODY := Color("#1e1614")
+const BAR_BODY := Color("#1c0f2e")
 const BAR_TOP := Color("#faf1c8")
-const BAR_SHELF := Color("#2c221c")
-const STOOL_BASE := Color("#181410")
+const BAR_SHELF := Color("#2a1a3c")
+const STOOL_BASE := Color("#180c29")
 const STOOL_SEAT := Color("#f5ea96")
 const GLASS_TINT := Color(0.78, 1.0, 0.92, 0.55)
 const DRINK_LIQUID := Color("#ffb52e")
 
-const BOOTH_BODY := Color("#181410")
+const BOOTH_BODY := Color("#180c29")
 const BOOTH_TOP := Color("#f5ea96")
-const SPEAKER_CABINET := Color("#12100c")
-const SPEAKER_CONE := Color("#2e2820")
-const DECK_BODY := Color("#0e0c0a")
+const SPEAKER_CABINET := CLUB_BLACK
+const SPEAKER_CONE := Color("#2c1c3e")
+const DECK_BODY := Color("#0f051b")
 const SCREEN_FRAME := Color("#d8a022")
 # Reserved black: the strobe pass finds the idle eye by this color. Do not reuse it elsewhere.
 const SCREEN_INK := Color("#0c0018")
@@ -74,19 +77,19 @@ const CIGARETTE_EMBER := Color("#ff5a14")
 
 const CHORD_PHRASE := [0, 0, 1, 0, 2, 3, 1, 2]
 
-# Five-role chords sampled directly from Slave of God gameplay frames:
+# Five-role chords sampled from Slave of God gameplay frames, with their espresso blacks replaced by CLUB_BLACK:
 # [paper, ink, grid_line, dancer, bleed, pop]
 const RISO_CHORDS := [
 	# Frame 144: Warm cream paper + espresso black grid/rays + aqua-mint crowd + crimson bleed + acid yellow/lime
-	[Color("#faf1c8"), Color("#16120b"), Color("#16120b"), Color("#20f8c4"), Color("#ff1d38"), Color("#f5ee16")],
+	[Color("#faf1c8"), CLUB_BLACK, CLUB_BLACK, Color("#20f8c4"), Color("#ff1d38"), Color("#f5ee16")],
 	# Frame 156: Ivory paper + charcoal ink + ivory/cobalt crowd + ultraviolet cobalt bleed + acid lime/yellow
-	[Color("#fbf2d4"), Color("#15110e"), Color("#2b1ee0"), Color("#fff6da"), Color("#f21bb8"), Color("#52ff18")],
+	[Color("#fbf2d4"), CLUB_BLACK, Color("#2b1ee0"), Color("#fff6da"), Color("#f21bb8"), Color("#52ff18")],
 	# Frame 154: Electric turquoise floor + umber ink + vermilion grid + fiery tangerine crowd + crimson bleed + lime
-	[Color("#24f2dc"), Color("#18110c"), Color("#e82e1a"), Color("#ff6a18"), Color("#ff1a58"), Color("#b6ff18")],
+	[Color("#24f2dc"), CLUB_BLACK, Color("#e82e1a"), Color("#ff6a18"), Color("#ff1a58"), Color("#b6ff18")],
 	# Frame 138: Espresso dark + hot-pink/crimson slabs + cream grid + hot-magenta crowd + neon-lime bleed + cream pop
-	[Color("#19150f"), Color("#0f0c08"), Color("#faf1c8"), Color("#ff1a6c"), Color("#46ff1a"), Color("#faf1c8")],
+	[CLUB_BLACK, CLUB_BLACK, Color("#faf1c8"), Color("#ff1a6c"), Color("#46ff1a"), Color("#faf1c8")],
 ]
 
 const GENTLE_CHORD := [
-	Color("#201d1a"), Color("#100e0c"), Color("#54685e"), Color("#28d8b0"), Color("#c83858"), Color("#e8dc9e")
+	Color("#1f1433"), CLUB_BLACK, Color("#54685e"), Color("#28d8b0"), Color("#c83858"), Color("#e8dc9e")
 ]

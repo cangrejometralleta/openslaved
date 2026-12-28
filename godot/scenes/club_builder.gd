@@ -116,6 +116,7 @@ static func build_dj_booth(parent: Node3D, world_mat: ShaderMaterial) -> void:
 	add_projected_solid(parent, Vector3(3.0, 0.55, -22.0), Vector3(5.0, 1.1, 1.5), world_mat)
 	add_visual_box(parent, Vector3(3.0, 1.15, -22.0), Vector3(5.1, 0.1, 1.6), Palette.BOOTH_TOP, 0.35)
 	add_strip_box(parent, Vector3(3.0, 0.8, -21.23), Vector2(4.8, 0.04), Palette.ACCENT_AMBER)
+	add_visual_box(parent, Vector3(3.0, 0.4, -21.23), Vector3(3.5, 0.6, 0.04), Palette.CLUB_BLACK)
 	add_sign_label(parent, "DANCE FLOOR", Vector3(3.0, 0.4, -21.19), Palette.ACCENT_CREAM, 0.0)
 
 	for x in [-0.4, 6.4]:
@@ -245,7 +246,7 @@ static func add_sign_label(parent: Node3D, text: String, pos: Vector3, tone: Col
 	label.modulate = tone
 	label.font_size = 56
 	label.outline_size = 8
-	label.outline_modulate = Color(0.06, 0.05, 0.03, 1.0)
+	label.outline_modulate = Palette.CLUB_BLACK
 	label.pixel_size = 0.008
 	label.shaded = false
 	parent.add_child(label)
