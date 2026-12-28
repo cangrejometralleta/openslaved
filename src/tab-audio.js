@@ -83,6 +83,10 @@ document.body.append(host);
 const button=host.querySelector('button'),status=host.querySelector('span');
 Object.assign(button.style,{display:'block',width:'100%',padding:'12px 18px',marginBottom:'7px',background:'#b7ff36',color:'#101010',border:'1px solid #e1ffb5',fontWeight:'700',fontSize:'14px',cursor:'pointer'});
 button.title='Press M while playing to select a music tab';
+// Sites that embed the game, such as itch.io, do not let it share a tab: offer the full version instead.
+const FULL_VERSION='https://cangrejometralleta.github.io/openslaved/';
+const blockedByHost=window.self!==window.top&&!document.featurePolicy?.allowsFeature('display-capture');
+if(blockedByHost)status.textContent='Opens the full version, where you can share a tab';
 let stream,context,source,analyser,muted,spectrum,raf,token=0,last=0,delayNode;
 const syncDelay=2,analysisQueue=[],videoQueue=[];
 let lastVideo=0,livePhase=0,livePulse=0;
@@ -157,6 +161,7 @@ async function capture(){
 function openMusicSource(){
   if(button.disabled)return;
   if(document.pointerLockElement)document.exitPointerLock();
+  if(blockedByHost){window.open(FULL_VERSION,'_blank','noopener');return;}
   capture();
 }
 window.openClubMusicSource=openMusicSource;
