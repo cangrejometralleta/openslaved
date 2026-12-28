@@ -62,7 +62,7 @@ On the itch.io edit page:
 
 Close any other edit tab without saving. An old tab can overwrite the page with old data.
 
-The page texts and settings are in [itch-page.md](itch-page.md). Change them there first, then on the site.
+The page texts and settings are in [itch-page.md](itch-page.md), and its cover and screenshots in [itch/](itch/). Change them there first, then on the site.
 
 ## 4. Before publishing new content
 

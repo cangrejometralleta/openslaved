@@ -24,8 +24,8 @@ The texts and settings of [the public page](https://cangrejo-metralleta.itch.io/
 | Inputs | Keyboard, Mouse, Touchscreen |
 | Average session | A few minutes |
 | Links | Source code: https://github.com/cangrejometralleta/openslaved |
-| Cover | `cover.png` (630 x 500) |
-| Screenshots | `screenshots/`, in order |
+| Cover | [`itch/cover.png`](itch/cover.png) (630 x 500) |
+| Screenshots | [`itch/screenshots/`](itch/screenshots/), in order |
 | AI disclosure | Yes: graphics, sounds, text and code. Statement: "The visuals and music are generated in real time by code written with the help of generative AI. The game's look and sound were inspired by videos of Slave of God; no code or assets were taken from it." |
 | Visibility | Public |
 
