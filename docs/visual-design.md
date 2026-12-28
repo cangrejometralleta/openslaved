@@ -6,7 +6,7 @@ OpenSlaved uses flat, high-contrast color blocking inspired by *Slave of God* (2
 
 - **4-ink risograph overprint** (`ink`, `midtone`, `accent`, `paper`) snapping on musical beats in Strobe mode.
 - **Graphic silhouettes over surface detail** — faceted low-poly bodies, bold floor grid lines, and sweeping geometric beams.
-- **One house black** — `Palette.CLUB_BLACK`, a violet near-black taken from the idle eye. The entrance, ceiling, walls, booth, speakers, sign plates, Gentle Mode floor, fog and the strobe's dark ink use it or a close shade. The eye's own `SCREEN_INK` stays reserved (section 4).
+- **One house black** — `Palette.CLUB_BLACK`, a violet near-black taken from the idle eye. The entrance, ceiling, walls, booth, speakers, sign plates, Gentle Mode floor, fog and the strobe's dark ink use it or a close shade. The eye keeps its own black, `SCREEN_INK` (section 4).
 - **Gentle Mode (`L`)** — disables full-screen risograph inversions, glitch tears, light beams, and fiery aura flickers while keeping the stylized room legible.
 
 ## 2. Characters & Choreography (`guest_mesh.gd`, `club_guests.gd`)

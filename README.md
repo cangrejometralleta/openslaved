@@ -6,15 +6,21 @@ OpenSlaved explores the feeling of losing yourself in a nightclub: movement, mus
 
 The **Godot 4.8 Web (WebGL 2.0)** build is the default version served from the repository root and GitHub Pages. The original Three.js version is preserved at `legacy/index.html`.
 
-**[Play in your browser](https://cangrejometralleta.github.io/openslaved/)**
+**[Play in your browser](https://cangrejometralleta.github.io/openslaved/)** on a computer, phone or tablet.
 
 ## The experience
 
 Explore a 3D club with a dance floor, bar, DJ booth, restroom, and a smoking room where someone on the bench will share a cigarette. Move among low-poly angular dancers under unified risograph strobe chords, dance, order drinks, share them with the crowd, and interact with the room.
 
-The default soundtrack is a synthesized **135 BPM `F#` distorted acid** engine (`src/audio.js`) modeled after *Slave of God*'s sub-heavy club profile and coupled dynamically to room distance, dancing energy, and intoxication (see [docs/audio-design.md](docs/audio-design.md) and [docs/visual-design.md](docs/visual-design.md)). Use **Music source · M** to share audio and video from another browser tab; the club reacts to the detected rhythm and projects the 2-second delayed video onto the DJ and restroom screens.
+The club can move to three kinds of music:
 
-**Flashing lights:** the strobe mode contains intense flashes. Choose gentle mode at entry or press **L** to disable them during play.
+- **Built-in soundtrack:** the default, a synthesized **135 BPM `F#` distorted acid** engine (`src/audio.js`) modeled after *Slave of God*'s sub-heavy club profile and coupled dynamically to room distance, dancing energy, and intoxication (see [docs/audio-design.md](docs/audio-design.md) and [docs/visual-design.md](docs/visual-design.md)).
+- **Another browser tab (computer):** press **Music source · M** to share its audio and video. The club follows the detected rhythm and shows the video, delayed by 2 seconds to stay in sync, on the dance floor and restroom screens.
+- **The room around you (phone or tablet):** tap **Use microphone** and the club follows the music playing nearby. It works best with loud music and a clear beat, and takes a few seconds to find the tempo.
+
+With no video to show, the screens display a black Eye of Horus over slowly drifting color. Strobe effects never alter what is on the screens.
+
+**Flashing lights:** the strobe mode contains intense flashes. Choose gentle mode at entry or press **L** (**Lights** on a phone) to disable them during play.
 
 ## Controls
 
@@ -70,6 +76,8 @@ On Windows:
 ```sh
 godot\build.cmd
 ```
+
+Debug builds skip the entry menu and its warning, and start directly with intense strobes.
 
 To run the legacy Three.js checks:
 
