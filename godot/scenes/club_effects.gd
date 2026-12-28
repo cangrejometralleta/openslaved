@@ -7,6 +7,7 @@ const FLOOR_SHADER := preload("res://shaders/floor_ripples.gdshader")
 const CEILING_SHADER := preload("res://shaders/ceiling_dots.gdshader")
 const WALL_SHADER := preload("res://shaders/wall_rings.gdshader")
 const SCREEN_SHADER := preload("res://shaders/club_screen.gdshader")
+const SCREEN_MASK_SHADER := preload("res://shaders/screen_mask.gdshader")
 const STROBE_SHADER := preload("res://shaders/strobe_pass.gdshader")
 const BEAM_SHADER := preload("res://shaders/light_beam.gdshader")
 
@@ -74,9 +75,12 @@ func build_wall_panels() -> void:
 
 
 func build_framed_screens() -> void:
+	var mask := ShaderMaterial.new()
+	mask.shader = SCREEN_MASK_SHADER
 	for idx in range(2):
 		var mat := ShaderMaterial.new()
 		mat.shader = SCREEN_SHADER
+		mat.next_pass = mask
 		_screen_mats.append(mat)
 	set_screen_parameter("ink_col", Palette.SCREEN_INK)
 	_screen_mats[0].set_shader_parameter("eye_size", MAIN_EYE_SIZE)
@@ -85,6 +89,7 @@ func build_framed_screens() -> void:
 	var frame_mat := StandardMaterial3D.new()
 	frame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	frame_mat.albedo_color = Palette.SCREEN_FRAME
+	frame_mat.next_pass = mask
 
 	var frame_box := BoxMesh.new()
 	frame_box.size = Vector3(8.2, 4.75, 0.08)
@@ -141,10 +146,10 @@ func build_strobe_layer() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 0
 	add_child(layer)
+	get_viewport().transparent_bg = true # Keeps the alpha channel that carries the screen mask.
 
 	_strobe_mat = ShaderMaterial.new()
 	_strobe_mat.shader = STROBE_SHADER
-	_strobe_mat.set_shader_parameter("screen_ink", Palette.SCREEN_INK_DISPLAYED)
 	var rect := ColorRect.new()
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -241,8 +246,6 @@ func apply_walls_and_screen(paper: Color, bleed: Color, pop: Color, phase: float
 	_wall_mat.set_shader_parameter("melody", _melody_smooth)
 	_wall_mat.set_shader_parameter("gentle", gentle_val)
 
-	set_screen_parameter("phase", phase)
-	set_screen_parameter("melody", _melody_smooth)
 	set_screen_parameter("gentle", gentle_val)
 
 

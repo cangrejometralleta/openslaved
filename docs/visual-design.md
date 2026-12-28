@@ -24,7 +24,7 @@ OpenSlaved uses flat, high-contrast color blocking inspired by *Slave of God* (2
 - `wall_rings.gdshader` — diagonal multi-color scanlines and geometric strobe wedges on the side walls.
 - `club_screen.gdshader` — amber-framed dance-floor screen (`7.68m × 4.32m`) and unframed restroom screen (`3.84m × 2.16m`). Both show shared video, or the idle eye over swirling liquid op-art ribbons when there is none (see section 4).
 - `light_beam.gdshader` — six translucent spotlight cones turning slowly from a ceiling hub over the dance floor, alternating the chord's `bleed` and `pop` colors. They add light only (never black), fade out before the tip, are cut where they would cross in front of the projection screen, and are hidden in Gentle Mode.
-- `strobe_pass.gdshader` — full-screen 4-ink risograph quantizer, horizontal RGB chromatic separation (`8–24px`), row-slice scanline glitch jitter, and tipsiness blur. It draws no shapes of its own: anything locked to the view instead of the room causes motion sickness.
+- `strobe_pass.gdshader` — full-screen 4-ink risograph quantizer, horizontal RGB chromatic separation (`8–24px`), row-slice scanline glitch jitter, and tipsiness blur. It never touches the projection screens (see section 4). It draws no shapes of its own: anything locked to the view instead of the room causes motion sickness.
 
 ## 4. Projection Screens & Idle States
 
@@ -35,6 +35,8 @@ An empty screen is still part of the club, never a loading state or an error. It
 | **Idle** | No music source, an audio-only source, or video still waiting on its delay | The black line eye over the liquid ribbons |
 | **Live** | Shared tab video is arriving | The video; **V** toggles the YouTube crop |
 
+**Free of effects:** screens and their frame show exactly as they are. Strobe colors, bleed, glitch tears and the tipsy blur skip them and pick up nothing from them, while anyone standing in front still gets every effect. `screen_mask.gdshader` marks the visible screen pixels in the image's alpha channel, and `strobe_pass.gdshader` leaves those alone.
+
 ### The idle eye
 
 A minimal **Eye of Horus**, reduced to a few strokes:
@@ -44,13 +46,12 @@ A minimal **Eye of Horus**, reduced to a few strokes:
 - **Mark:** a solid trapezoid falling from the lower lid, narrow at the top and wide at the base.
 - **Tail:** one curve sweeping from the lower lid toward the outer side and closing in a spiral.
 - **Nothing else:** no brow (the lashes take its place), highlight, shading or text.
-- **One line weight** for every stroke: `5.2%` of the screen height. Thinner lines lose their black to the strobe color bleed. The pupil and the trapezoid are the only filled shapes.
-- **Always black:** `Palette.SCREEN_INK` is a reserved near-black that the strobe pass recognizes and leaves out of its color bleed (it matches `SCREEN_INK_DISPLAYED`, the value measured on screen). Do not use either for anything else.
+- **One line weight** for every stroke: `5.2%` of the screen height. The pupil and the trapezoid are the only filled shapes.
 - **One color:** `Palette.SCREEN_INK`. The eye has no fill, so the ribbons show through the white and the iris.
 - **Always fully visible:** on the restroom screen the symbol spans about `63%` of the width and `85%` of the height, centered as a whole. On the main screen it is `77.5%` of that size and raised, so the DJ booth never covers it (`MAIN_EYE_SIZE`, `MAIN_EYE_LIFT` in `club_effects.gd`).
 - **Clear surroundings:** no sign or fixture overlaps the screens. The "DANCE FLOOR" sign sits on the front of the DJ booth.
-- **Still:** it does not blink, track the player or move to the beat. Only the ribbons behind it swirl with the beat and melody.
-- **Gentle Mode** dims the ribbons to `55%` (linear light) and stops their beat-driven swirl; the melody still bends them slightly. The eye is unchanged.
+- **Still:** it does not blink, track the player or move to the beat. Only the ribbons behind it move, drifting slowly at a constant pace that ignores the music.
+- **Gentle Mode** dims the ribbons to `55%` (linear light) and stops their drift. The eye is unchanged.
 
 Proportions are constants at the top of `club_screen.gdshader`, in drawing units (`1.25` per screen height, origin at the pupil).
 

@@ -3,7 +3,6 @@ class_name Palette
 # Authentic Slave of God risograph chords and fixture colors.
 
 # House black: the violet near-black of the idle eye, shared by the rooms, fixtures and strobe ink.
-# Kept a step away from SCREEN_INK so the strobe pass never mistakes the room for the eye.
 const CLUB_BLACK := Color("#120722")
 const BACKGROUND := CLUB_BLACK
 const FOG := Color("#170a28")
@@ -32,10 +31,8 @@ const SPEAKER_CABINET := CLUB_BLACK
 const SPEAKER_CONE := Color("#2c1c3e")
 const DECK_BODY := Color("#0f051b")
 const SCREEN_FRAME := Color("#d8a022")
-# Reserved black: the strobe pass finds the idle eye by this color. Do not reuse it elsewhere.
+# Black of the idle eye.
 const SCREEN_INK := Color("#0c0018")
-# What SCREEN_INK measures on screen: the renderer shifts near-blacks. Measure again if SCREEN_INK changes.
-const SCREEN_INK_DISPLAYED := Color("#060015")
 
 const SINK_COUNTER := Color("#8fb0a0")
 const SINK_BASIN := Color("#dff2e6")
