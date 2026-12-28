@@ -156,7 +156,9 @@ func _physics_process(dt: float) -> void:
 	_audio.update_room_distance(room_distance)
 	_audio.update_synth_dynamics(dance_drive, _drink.tipsiness)
 	_lights.update_club_lights(frame.beat, _rhythm.energy, _gentle_mode)
-	_effects.set_projection_video(_audio.poll_projection_video())
+	var video := _audio.poll_projection_video()
+	_effects.set_projection_video(video)
+	_effects.update_idle_eyes(dt, _player.get_node("Camera3D"), ClubZones.read_zone_name(_player.position), video != null)
 	_effects.update_club_effects(dt, frame.beat, hit_pulse, frame.melody, maxf(_rhythm.energy, frame.energy), _player.position, room_distance, _drink.tipsiness, _gentle_mode, chord)
 	refresh_club_hud()
 

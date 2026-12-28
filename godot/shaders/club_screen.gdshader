@@ -8,6 +8,7 @@ uniform vec3 ink_col : source_color = vec3(0.047, 0.0, 0.094);
 uniform float gentle = 1.0;
 uniform float eye_size = 1.0; // 1 fills the screen height with a small margin.
 uniform float eye_lift = 0.0; // Upward shift, in screen heights.
+uniform float blink = 0.0; // 0 open, 1 closed: the upper lid comes down to the lower one.
 
 // Eye of Horus proportions, in drawing units: origin at the pupil, y down, 1.25 units per screen height.
 const float SCREEN_ASPECT = 16.0 / 9.0;
@@ -57,11 +58,27 @@ float measure_arc(vec2 p, float radius, vec2 facing, float half_angle) {
 	return tip.y * q.x > tip.x * q.y ? length(q - tip * radius) : abs(length(q) - radius);
 }
 
-float measure_lashes(vec2 p, float lid_radius, float lid_offset) {
-	vec2 from_arc = vec2(p.x, lid_offset - p.y);
-	float slot = clamp(round(atan(from_arc.x, from_arc.y) / LASH_SPACING), -LASHES_PER_SIDE, LASHES_PER_SIDE);
-	vec2 outward = vec2(sin(slot * LASH_SPACING), cos(slot * LASH_SPACING));
-	return measure_segment(from_arc, outward * lid_radius, outward * (lid_radius + LASH_LENGTH));
+// Lid drawn as a circular arc between both corners. height is its rise at the middle: positive arches up,
+// negative sags. Returns the distance to the stroke and the signed distance to its circle, positive below the lid.
+vec2 measure_lid(vec2 p, float height) {
+	float bend = max(abs(height), 0.002); // A straight lid is a very large circle.
+	float side = height < 0.0 ? 1.0 : -1.0; // Which way the arc faces, y down.
+	float radius = (EYE_HALF_WIDTH * EYE_HALF_WIDTH + bend * bend) / (2.0 * bend);
+	vec2 q = p + vec2(0.0, side * (radius - bend));
+	float stroke = measure_arc(q, radius, vec2(0.0, side), asin(EYE_HALF_WIDTH / radius));
+	return vec2(stroke, side * (length(q) - radius));
+}
+
+// The lashes ride on the upper lid, so they point down when the eye is closed.
+float measure_lashes(vec2 p, float lid_radius, float lid_offset, float rise) {
+	float dist = 1.0;
+	for (float slot = -LASHES_PER_SIDE; slot <= LASHES_PER_SIDE; slot += 1.0) {
+		vec2 outward = vec2(sin(slot * LASH_SPACING), -cos(slot * LASH_SPACING));
+		vec2 root = vec2(outward.x * lid_radius, rise * (outward.y * lid_radius + lid_offset));
+		vec2 lash = normalize(vec2(outward.x, outward.y * rise)) * LASH_LENGTH;
+		dist = min(dist, measure_segment(p, root, root + lash));
+	}
+	return dist;
 }
 
 float measure_tail(vec2 p) {
@@ -85,13 +102,19 @@ float draw_idle_eye(vec2 p) {
 	float lid_radius = (EYE_HALF_WIDTH * EYE_HALF_WIDTH + EYE_HALF_HEIGHT * EYE_HALF_HEIGHT) / (2.0 * EYE_HALF_HEIGHT);
 	float lid_offset = lid_radius - EYE_HALF_HEIGHT;
 
-	float line = abs(length(vec2(p.x, abs(p.y) + lid_offset)) - lid_radius);
-	line = min(line, abs(length(p) - IRIS_RADIUS));
-	line = min(line, measure_lashes(p, lid_radius, lid_offset));
+	float rise = 1.0 - 2.0 * blink;
+	vec2 upper_lid = measure_lid(p, EYE_HALF_HEIGHT * rise);
+
+	float line = abs(length(vec2(p.x, abs(p.y) + lid_offset)) - lid_radius); // Open eye, with pointed corners.
+	if (blink > 0.0) {
+		line = min(upper_lid.x, measure_lid(p, -EYE_HALF_HEIGHT).x);
+	}
+	line = min(line, max(abs(length(p) - IRIS_RADIUS), -upper_lid.y));
+	line = min(line, measure_lashes(p, lid_radius, lid_offset, rise));
 	line = min(line, measure_segment(p, vec2(EYE_HALF_WIDTH, 0.0), vec2(CORNER_END, 0.0)));
 	line = min(line, measure_tail(p));
 
-	float solid = min(length(p) - PUPIL_RADIUS, measure_mark(p));
+	float solid = min(max(length(p) - PUPIL_RADIUS, -upper_lid.y), measure_mark(p));
 	return fill_shape(min(line - LINE_HALF_WIDTH, solid));
 }
 

@@ -50,7 +50,8 @@ A minimal **Eye of Horus**, reduced to a few strokes:
 - **One color:** `Palette.SCREEN_INK`. The eye has no fill, so the ribbons show through the white and the iris.
 - **Always fully visible:** on the restroom screen the symbol spans about `63%` of the width and `85%` of the height, centered as a whole. On the main screen it is `77.5%` of that size and raised, so the DJ booth never covers it (`MAIN_EYE_SIZE`, `MAIN_EYE_LIFT` in `club_effects.gd`).
 - **Clear surroundings:** no sign or fixture overlaps the screens. The "DANCE FLOOR" sign sits on the front of the DJ booth.
-- **Still:** it does not blink, track the player or move to the beat. Only the ribbons behind it move, drifting slowly at a constant pace that ignores the music.
+- **Rare blink:** while the player keeps looking at an eye, it has a small chance to blink: about one quick blink (`0.3 s`) every 25 seconds of looking. The upper lid and its lashes come down to the lower lid; everything else stays put. An eye nobody watches never blinks. Timing lives in `eye_blink.gd`.
+- **Otherwise still:** it does not track the player or move to the beat. Apart from the blink, only the ribbons behind it move, drifting slowly at a constant pace that ignores the music.
 - **Gentle Mode** dims the ribbons to `55%` (linear light) and stops their drift. The eye is unchanged.
 
 Proportions are constants at the top of `club_screen.gdshader`, in drawing units (`1.25` per screen height, origin at the pupil).

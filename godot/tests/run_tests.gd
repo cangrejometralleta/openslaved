@@ -17,6 +17,8 @@ func _init() -> void:
 	test_bathroom_auto_starts_and_recovers_after_duration()
 	test_gyro_calibrates_then_follows_the_phone()
 	test_touch_hints_name_buttons_instead_of_keys()
+	test_eye_blinks_only_while_watched()
+	test_eye_blink_chance_is_small()
 
 	if failures > 0:
 		printerr("FAILED: %d assertion(s) failed." % failures)
@@ -145,3 +147,38 @@ func test_touch_hints_name_buttons_instead_of_keys() -> void:
 	assert_equal(TouchHints.translate_hint("Empty stool · X: sit · E / click: order a drink"), "Empty stool · Sit: sit · Interact: order a drink", "keys become button names")
 	assert_equal(TouchHints.translate_hint("E / click / B: dance together · Space: tap beat"), "Interact / Dance: dance together · Beat: tap beat", "combined keys become button names")
 	assert_equal(TouchHints.translate_hint("Action cancelled."), "Action cancelled.", "plain messages stay the same")
+
+
+func test_eye_blinks_only_while_watched() -> void:
+	var dt := 1.0 / 60.0
+	var eye := EyeBlink.new()
+	for i in 600:
+		assert_equal(eye.step_blink(dt, false, 0.0), 0.0, "eye nobody watches stays open")
+	for i in 60:
+		assert_equal(eye.step_blink(dt, true, 0.0), 0.0, "a glance does not start a blink")
+
+	var most_closed := 0.0
+	for i in 40:
+		most_closed = maxf(most_closed, eye.step_blink(dt, true, 0.0))
+	assert_close(most_closed, 1.0, 0.001, "watched eye closes fully")
+	var closedness := 1.0
+	for i in 30:
+		closedness = eye.step_blink(dt, false, 0.0)
+	assert_equal(closedness, 0.0, "blink finishes after looking away")
+
+	var forward := Vector3.FORWARD
+	assert_equal(EyeBlink.is_looking_at(Vector3(0.5, 0.0, -10.0), 1.0, Vector3.ZERO, forward), true, "eye ahead is watched")
+	assert_equal(EyeBlink.is_looking_at(Vector3(0.0, 0.0, 10.0), 1.0, Vector3.ZERO, forward), false, "eye behind is not watched")
+
+
+func test_eye_blink_chance_is_small() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var eye := EyeBlink.new()
+	var blinks := 0
+	var was_closed := false
+	for i in 60 * 3600:
+		var closed := eye.step_blink(1.0 / 60.0, true, rng.randf()) > 0.0
+		blinks += int(closed and not was_closed)
+		was_closed = closed
+	assert_equal(blinks > 100 and blinks < 200, true, "an hour of looking gives 100 to 200 blinks, got %d" % blinks)

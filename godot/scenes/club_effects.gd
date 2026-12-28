@@ -16,6 +16,10 @@ const SCREEN_SIZE := Vector2(7.68, 4.32)
 # Fits the whole eye above the DJ booth, which hides the lower quarter of the main screen.
 const MAIN_EYE_SIZE := 0.775
 const MAIN_EYE_LIFT := 0.109
+# Pupils of the main and restroom eyes, and the rooms each one is seen from.
+const EYE_CENTRES: Array[Vector3] = [Vector3(2.91, 3.17, -23.77), Vector3(-5.19, 2.76, -31.88)]
+const EYE_ZONES := [["dance floor", "bar"], ["restroom"]]
+const EYE_REACH: Array[float] = [2.16, 1.08] # Half the height of each screen.
 
 const BEAM_COUNT := 6
 const BEAM_LENGTH := 8.5
@@ -28,6 +32,7 @@ var _floor_mat: ShaderMaterial
 var _ceiling_mat: ShaderMaterial
 var _wall_mat: ShaderMaterial
 var _screen_mats: Array[ShaderMaterial] = [] # Main screen first, then the restroom.
+var _eye_blinks: Array[EyeBlink] = [EyeBlink.new(), EyeBlink.new()]
 var _strobe_mat: ShaderMaterial
 var _beam_pivot: Node3D
 var _beam_mats: Array[ShaderMaterial] = []
@@ -247,6 +252,15 @@ func apply_walls_and_screen(paper: Color, bleed: Color, pop: Color, phase: float
 	_wall_mat.set_shader_parameter("gentle", gentle_val)
 
 	set_screen_parameter("gentle", gentle_val)
+
+
+# Lets the idle eye the player is looking at blink now and then.
+func update_idle_eyes(dt: float, camera: Camera3D, zone: String, video_shown: bool) -> void:
+	var from := camera.global_position
+	var forward := -camera.global_basis.z
+	for i in _screen_mats.size():
+		var watched: bool = not video_shown and zone in EYE_ZONES[i] and EyeBlink.is_looking_at(EYE_CENTRES[i], EYE_REACH[i], from, forward)
+		_screen_mats[i].set_shader_parameter("blink", _eye_blinks[i].step_blink(dt, watched, randf()))
 
 
 func set_projection_video(video_tex: Texture2D) -> void:
