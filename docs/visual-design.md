@@ -21,10 +21,47 @@ OpenSlaved uses flat, high-contrast color blocking inspired by *Slave of God* (2
 - `floor_ripples.gdshader` — bold square floor tile grid (`ink` / crimson lines over cream, acid-yellow, and electric-cyan tiles).
 - `ceiling_dots.gdshader` — perforated circular dot-matrix light banks across the ceiling.
 - `wall_rings.gdshader` — diagonal multi-color scanlines and geometric strobe wedges on the side walls.
-- `club_screen.gdshader` — giant amber-framed back-wall projection screen (`11.2m × 4.1m`) displaying swirling liquid op-art ribbons.
+- `club_screen.gdshader` — amber-framed dance-floor screen (`7.68m × 4.32m`) and unframed restroom screen (`3.84m × 2.16m`). Both show shared video, or the idle eye over swirling liquid op-art ribbons when there is none (see section 4).
 - `strobe_pass.gdshader` — full-screen 4-ink risograph quantizer, horizontal RGB chromatic separation (`8–24px`), row-slice scanline glitch jitter, radial sunburst wedges, and tipsiness blur.
 
-## 4. HUD Immersion (`hud.gd`, `club.gd`)
+## 4. Projection Screens & Idle States
+
+An empty screen is still part of the club, never a loading state or an error. It layers one still, minimal drawing over the moving color of the room.
+
+| State | When | What the screens show |
+| --- | --- | --- |
+| **Idle** | No music source, an audio-only source, or video still waiting on its delay | The black line eye over the liquid ribbons |
+| **Live** | Shared tab video is arriving | The video; **V** toggles the YouTube crop |
+
+### The idle eye
+
+A minimal **Eye of Horus**, reduced to a few strokes:
+
+- **Eye:** two lids, an iris ring and a solid pupil, with a straight kohl line extending the outer corner.
+- **Lashes:** five short ones, on the upper lid only.
+- **Mark:** a solid trapezoid falling from the lower lid, narrow at the top and wide at the base.
+- **Tail:** one curve sweeping from the lower lid toward the outer side and closing in a spiral.
+- **Nothing else:** no brow (the lashes take its place), highlight, shading or text.
+- **One line weight** for every stroke: `5.2%` of the screen height. Thinner lines lose their black to the strobe color bleed. The pupil and the trapezoid are the only filled shapes.
+- **Always black:** `Palette.SCREEN_INK` is a reserved near-black that the strobe pass recognizes and leaves out of its color bleed (it matches `SCREEN_INK_DISPLAYED`, the value measured on screen). Do not use either for anything else.
+- **One color:** `Palette.SCREEN_INK`. The eye has no fill, so the ribbons show through the white and the iris.
+- **Always fully visible:** on the restroom screen the symbol spans about `63%` of the width and `85%` of the height, centered as a whole. On the main screen it is `77.5%` of that size and raised, so the DJ booth never covers it (`MAIN_EYE_SIZE`, `MAIN_EYE_LIFT` in `club_effects.gd`).
+- **Clear surroundings:** no sign or fixture overlaps the screens. The "DANCE FLOOR" sign sits on the front of the DJ booth.
+- **Still:** it does not blink, track the player or move to the beat. Only the ribbons behind it swirl with the beat and melody.
+- **Gentle Mode** dims the ribbons to `55%` (linear light) and stops their beat-driven swirl; the melody still bends them slightly. The eye is unchanged.
+
+Proportions are constants at the top of `club_screen.gdshader`, in drawing units (`1.25` per screen height, origin at the pupil).
+
+### Adding another idle or empty state
+
+1. Use one recognizable subject, readable from the far end of the dance floor.
+2. Draw it with a single line weight and at most two small filled shapes.
+3. Draw it in `Palette.SCREEN_INK` over the ribbons; do not add a new hue.
+4. Keep the drawing still. Leave movement to the ribbons behind it.
+5. Put instructions in the HUD, not on the surface.
+6. Check it in Gentle Mode and under all four strobe chords.
+
+## 5. HUD Immersion (`hud.gd`, `club.gd`)
 
 - Bottom hints auto-clear once on the dance floor unless a transient action message is active.
 - Press **H** at any time to toggle the entire HUD chrome for a pure full-bleed viewport.

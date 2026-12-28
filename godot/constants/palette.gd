@@ -29,6 +29,10 @@ const SPEAKER_CABINET := Color("#12100c")
 const SPEAKER_CONE := Color("#2e2820")
 const DECK_BODY := Color("#0e0c0a")
 const SCREEN_FRAME := Color("#d8a022")
+# Reserved black: the strobe pass finds the idle eye by this color. Do not reuse it elsewhere.
+const SCREEN_INK := Color("#0c0018")
+# What SCREEN_INK measures on screen: the renderer shifts near-blacks. Measure again if SCREEN_INK changes.
+const SCREEN_INK_DISPLAYED := Color("#060015")
 
 const SINK_COUNTER := Color("#8fb0a0")
 const SINK_BASIN := Color("#dff2e6")

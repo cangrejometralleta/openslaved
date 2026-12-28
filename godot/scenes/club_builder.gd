@@ -33,7 +33,6 @@ static func build_main_hall(parent: Node3D, world_mat: ShaderMaterial) -> void:
 	add_solid_box(parent, Vector3(0.0, 2.35, -32.15), Vector3(20.0, ClubLayout.WALL_HEIGHT, 0.3), Palette.WALL_REAR)
 
 	add_hall_trims(parent, world_mat)
-	add_sign_label(parent, "DANCE FLOOR", Vector3(3.2, 4.38, -23.68), Palette.ACCENT_CREAM, 0.0)
 	add_sign_label(parent, "RESTROOM", Vector3(-5.0, 3.0, -23.75), Palette.ACCENT_MINT, 0.0)
 	add_sign_label(parent, "EXIT", Vector3(0.0, 2.7, -0.05), Palette.ACCENT_AMBER, PI)
 
@@ -117,6 +116,7 @@ static func build_dj_booth(parent: Node3D, world_mat: ShaderMaterial) -> void:
 	add_projected_solid(parent, Vector3(3.0, 0.55, -22.0), Vector3(5.0, 1.1, 1.5), world_mat)
 	add_visual_box(parent, Vector3(3.0, 1.15, -22.0), Vector3(5.1, 0.1, 1.6), Palette.BOOTH_TOP, 0.35)
 	add_strip_box(parent, Vector3(3.0, 0.8, -21.23), Vector2(4.8, 0.04), Palette.ACCENT_AMBER)
+	add_sign_label(parent, "DANCE FLOOR", Vector3(3.0, 0.4, -21.19), Palette.ACCENT_CREAM, 0.0)
 
 	for x in [-0.4, 6.4]:
 		add_solid_box(parent, Vector3(x, 1.3, -22.5), Vector3(1.0, 2.6, 1.0), Palette.SPEAKER_CABINET)

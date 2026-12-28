@@ -9,15 +9,22 @@ const WALL_SHADER := preload("res://shaders/wall_rings.gdshader")
 const SCREEN_SHADER := preload("res://shaders/club_screen.gdshader")
 const STROBE_SHADER := preload("res://shaders/strobe_pass.gdshader")
 
+const SCREEN_CENTRE := Vector3(3.2, 2.38, -23.77)
+const SCREEN_SIZE := Vector2(7.68, 4.32)
+# Fits the whole eye above the DJ booth, which hides the lower quarter of the main screen.
+const MAIN_EYE_SIZE := 0.775
+const MAIN_EYE_LIFT := 0.109
+
 var world_mat: ShaderMaterial
 var _floor_mat: ShaderMaterial
 var _ceiling_mat: ShaderMaterial
 var _wall_mat: ShaderMaterial
-var _screen_mat: ShaderMaterial
+var _screen_mats: Array[ShaderMaterial] = [] # Main screen first, then the restroom.
 var _strobe_mat: ShaderMaterial
 var _blade_pivot: Node3D
 var _blade_mats: Array[StandardMaterial3D] = []
 var _melody_smooth := 0.0
+var _video_cropped := false
 
 
 func _ready() -> void:
@@ -60,8 +67,13 @@ func build_wall_panels() -> void:
 
 
 func build_framed_screens() -> void:
-	_screen_mat = ShaderMaterial.new()
-	_screen_mat.shader = SCREEN_SHADER
+	for idx in range(2):
+		var mat := ShaderMaterial.new()
+		mat.shader = SCREEN_SHADER
+		_screen_mats.append(mat)
+	set_screen_parameter("ink_col", Palette.SCREEN_INK)
+	_screen_mats[0].set_shader_parameter("eye_size", MAIN_EYE_SIZE)
+	_screen_mats[0].set_shader_parameter("eye_lift", MAIN_EYE_LIFT)
 
 	var frame_mat := StandardMaterial3D.new()
 	frame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -75,8 +87,13 @@ func build_framed_screens() -> void:
 	frame.material_override = frame_mat
 	add_child(frame)
 
-	add_quad_panel(Vector3(3.2, 2.38, -23.77), Vector2(7.68, 4.32), Vector3.ZERO, _screen_mat)
-	add_quad_panel(Vector3(-5.0, 2.55, -31.88), Vector2(3.84, 2.16), Vector3.ZERO, _screen_mat)
+	add_quad_panel(SCREEN_CENTRE, SCREEN_SIZE, Vector3.ZERO, _screen_mats[0])
+	add_quad_panel(Vector3(-5.0, 2.55, -31.88), Vector2(3.84, 2.16), Vector3.ZERO, _screen_mats[1])
+
+
+func set_screen_parameter(param: StringName, value: Variant) -> void:
+	for mat in _screen_mats:
+		mat.set_shader_parameter(param, value)
 
 
 func build_sunburst_wedges() -> void:
@@ -108,6 +125,7 @@ func build_strobe_layer() -> void:
 
 	_strobe_mat = ShaderMaterial.new()
 	_strobe_mat.shader = STROBE_SHADER
+	_strobe_mat.set_shader_parameter("screen_ink", Palette.SCREEN_INK_DISPLAYED)
 	var rect := ColorRect.new()
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -204,23 +222,22 @@ func apply_walls_and_screen(paper: Color, bleed: Color, pop: Color, phase: float
 	_wall_mat.set_shader_parameter("melody", _melody_smooth)
 	_wall_mat.set_shader_parameter("gentle", gentle_val)
 
-	_screen_mat.set_shader_parameter("phase", phase)
-	_screen_mat.set_shader_parameter("melody", _melody_smooth)
-	_screen_mat.set_shader_parameter("gentle", gentle_val)
+	set_screen_parameter("phase", phase)
+	set_screen_parameter("melody", _melody_smooth)
+	set_screen_parameter("gentle", gentle_val)
 
 
 func set_projection_video(video_tex: Texture2D) -> void:
 	var active := 1.0 if video_tex != null else 0.0
-	_screen_mat.set_shader_parameter("has_video", active)
+	set_screen_parameter("has_video", active)
 	if video_tex != null:
-		_screen_mat.set_shader_parameter("video_tex", video_tex)
+		set_screen_parameter("video_tex", video_tex)
 
 
 func toggle_video_crop() -> bool:
-	var cur := float(_screen_mat.get_shader_parameter("crop_ui"))
-	var next := 0.0 if cur > 0.5 else 1.0
-	_screen_mat.set_shader_parameter("crop_ui", next)
-	return next > 0.5
+	_video_cropped = not _video_cropped
+	set_screen_parameter("crop_ui", 1.0 if _video_cropped else 0.0)
+	return _video_cropped
 
 
 func update_wedges_and_strobe(

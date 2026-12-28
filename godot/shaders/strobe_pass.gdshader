@@ -5,6 +5,7 @@ uniform vec3 ink = vec3(0.086, 0.071, 0.043);
 uniform vec3 bleed = vec3(1.0, 0.114, 0.22);
 uniform vec3 pop = vec3(0.30, 1.0, 0.10);
 uniform vec3 paper = vec3(0.98, 0.945, 0.784);
+uniform vec3 screen_ink = vec3(0.024, 0.0, 0.082); // Idle eye black, as it reaches this pass.
 uniform float strength = 0.0;
 uniform float pulse = 0.0;
 uniform float phase = 0.0;
@@ -44,10 +45,12 @@ void fragment() {
 
 	if (strength > 0.01) {
 		// Print-misregistration bleed: high-contrast silhouette edges smear crimson/magenta and lime sideways.
+		// The idle eye is exempt so its lines stay black.
+		float bleed_amount = smoothstep(0.010, 0.020, length(center - screen_ink)) * strength;
 		float edge_l = length(center - left_sample);
 		float edge_r = length(center - right_sample);
-		color = mix(color, bleed, smoothstep(0.18, 0.55, edge_l) * (0.62 + pulse * 0.28) * strength);
-		color = mix(color, pop, smoothstep(0.22, 0.62, edge_r) * (0.52 + pulse * 0.25) * strength);
+		color = mix(color, bleed, smoothstep(0.18, 0.55, edge_l) * (0.62 + pulse * 0.28) * bleed_amount);
+		color = mix(color, pop, smoothstep(0.22, 0.62, edge_r) * (0.52 + pulse * 0.25) * bleed_amount);
 
 		// Crisp screen-print contrast punch toward warm paper highlights and espresso ink shadows.
 		float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
