@@ -7,8 +7,7 @@ Sampled via a 6-second Web Audio `AnalyserNode` (`fftSize = 4096`, `48 kHz`, `22
 | Metric | Measured Value | Design Implication |
 | --- | --- | --- |
 | **Tempo** | `135.0 BPM` (`0.445s` median kick interval) | Driving club pace with heavy 2-beat downbeat accents |
-| **Key & Root** | `F# minor / chromatic acid` (`F#1 = 46.25 Hz`, `F#2 = 92.50 Hz`) | Sub-octave drops to `F#1` paired with snarling `F#2` root |
-| **Riff Degrees** | `F#2 (93 Hz)`, `C#2 (70 Hz)`, `G#2 (105 Hz)`, `A#1 (58 Hz)`, `E2 (82 Hz)`, `F#1 (47 Hz)`, `F#3 (185 Hz)` | Heavy accented 5th (`C#2`) & flat-7th (`E2`) hits with `A#1` chromatic slides |
+| **Key & Root** | `F# minor` (`F#1 = 46.25 Hz`, `F#2 = 92.50 Hz`) | Same root, so the kick and the sub-bass stay in tune |
 | **303 Filter Sweep** | `P10 = 703 Hz`, `Median = 1066 Hz`, `P90 = 1570 Hz`, `Spikes = 1758–3450 Hz` | Mid-focused throat resonance that pierces above `3 kHz` only on accents |
 | **Sub-Bass (`35–90 Hz`)** | `59.7%` of total energy | Massive sub-octave foundation (`+5.5 dB` shelf below `105 Hz`) |
 | **Kick / Mid-Bass (`90–280 Hz`)** | `30.4%` of total energy (`90.1%` below `280 Hz`) | Overdriven, chest-thumping industrial 909 kick |
@@ -16,13 +15,16 @@ Sampled via a 6-second Web Audio `AnalyserNode` (`fftSize = 4096`, `48 kHz`, `22
 | **Highs (`3200–10000 Hz`)** | `0.9%` of total energy | Steep `3350 Hz` PA cabinet rolloff — zero brittle EDM hi-hat fizz |
 | **Crest Factor** | `2.80` average, collapsing to `1.97–2.18` on hits | Asymmetric diode wave-folding + brickwall master bus soft-clipping |
 
-### Core 16-Step Riff Skeleton (Offsets in Semitones from `F#1 = 46.25 Hz`)
+The reference guides tempo, tone and loudness only. The notes are original to this game.
+
+### Original riff (semitones from `F#1 = 46.25 Hz`)
+
+F# minor with a flat second (`G`), built on low `F#1` pulses, octave jumps and gaps. Four patterns alternate and mutate every four bars; this is the first:
 
 ```text
 Step:   01   02   03   04   05   06   07   08   09   10   11   12   13   14   15   16
-Note:   F#2  C#2  F#1  F#2  G#2  A#1  E2   F#1  F#2  C#2  E2   F#3  F#2  A#1  C#2  E2
-Semi:  [ 12,   7,   0,  12,  14,   4,  10,   0,  12,   7,  10,  24,  12,   4,   7,  10 ]
-Artic:  ACC  ACC   -   SLD   -   SLD  ACC   -   ACC  ACC  SLD  ACC   -   SLD   -    -
+Note:   F#1  F#1  F#2   -   A1   F#1  F#2   -   F#1  A2   F#2   -   G1   F#1  E2   F#2
+Semi:  [  0,   0,  12,   _,   3,   0,  12,   _,   0,  15,  12,   _,   1,   0,  10,  12 ]
 ```
 
 ---
@@ -31,7 +33,7 @@ Artic:  ACC  ACC   -   SLD   -   SLD  ACC   -   ACC  ACC  SLD  ACC   -   SLD   -
 
 ```mermaid
 flowchart LR
-    SAW["Sawtooth (F#2..F#3)"] --> LPF1["LPF A (Q 14-21)"]
+    SAW["Sawtooth (F#1..A2)"] --> LPF1["LPF A (Q 14-21)"]
     SUB["Sub Square (-12 st)"] --> LPF1
     LPF1 --> LPF2["LPF B (Q 7-12)"]
     LPF2 --> FORM["Throat Peak (820-2200 Hz)"]
@@ -46,8 +48,30 @@ flowchart LR
     SUBSH --> BCLIP["Master Brickwall Soft-Clipper"]
     BCLIP --> PACAB["3350 Hz Concrete PA Cabinet LPF"]
     PACAB --> LIM["Brickwall Limiter"]
-    LIM --> ROOM["Dynamic Room-Distance Muffle"]
+    LEAD["Lead pluck"] --> LFUZZ["Fuzz + Ring Mod + Bit Crush + Fuzz + 2400 Hz Bite"]
+    LFUZZ --> TOP["Top Limiter"]
+    LFUZZ --> CLOUD["Spectral Cloud (convolution)"]
+    LFUZZ --> PONG["Ping-Pong Echo (3 steps, dirty repeats)"]
+    MARACA["Maraca"] --> TOP
+    MARACA -->|accents| CLOUD
+    MARACA -->|accents| PONG
+    CLOUD --> TOP
+    PONG --> TOP
+    TOP --> OUT["Master Volume"]
+    LIM --> OUT
+    OUT --> ROOM["Dynamic Room-Distance Muffle"]
 ```
+
+### Maraca and lead
+
+Two layers keep the club from being only bass and kick:
+
+- **Maraca:** a shake on every sixteenth note, loudest between the kicks. The two directions of the shake use different noise bands (`5200 Hz` and `6600 Hz`).
+- **Lead:** a plucked melody in `F#4`-`F#5`, two octaves above the riff and using its notes (`F# G A C# E`). It is an original phrase set written for this game, not a transcription. It enters after two bars and rests for two in every sixteen.
+- **Distortion:** the lead runs through a heavy foldback fuzz, a `131 Hz` ring modulator whose sidebands clash with the scale, a 2-step bit crush and a second fuzz. It then loses everything below `320 Hz` so the bass stays clean.
+- **Spectral cloud:** the lead and the maraca accents are convolved with a 2.4 s impulse built from 30 frozen partials of the riff's notes. Only the harmonics they share ring on, as a long metallic haze, which is distorted once more.
+- **Echo:** repeats bounce between left and right every three steps, and each one is distorted again. Tipsiness makes them last longer. Cloud and echo dip on every kick.
+- **Routing:** both join after the limiter. Before it, the bass squashes them until they cannot be heard.
 
 ---
 

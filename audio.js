@@ -44,20 +44,41 @@ function createScore({ player, signals, isPlaying }) {
   const SILENCE = 0.0001;
   const PA_CABINET_CUTOFF_HZ = 3350;
 
-  // Semitone offsets from F#1 (46.25 Hz): 0=F#1, 4=A#1, 7=C#2, 10=E2, 12=F#2, 14=G#2, 16=A#2, 24=F#3.
+  // Original riff in F# minor with a flat second, written for this game. Semitones from F#1 (46.25 Hz):
+  // 0=F#1, 1=G1, 3=A1, 7=C#2, 8=D2, 10=E2, 12=F#2, 13=G2, 15=A2. _ is a rest.
+  const _ = null;
   const ACID_PATTERNS = [
-    [12, 7, 0, 12, 14, 4, 10, 0, 12, 7, 10, 24, 12, 4, 7, 10],
-    [12, 12, 7, 0, 12, 16, 14, 4, 10, 7, 0, 12, 24, 14, 10, 7],
-    [0, 12, 7, 12, 4, 14, 10, 0, 12, 12, 7, 10, 24, 16, 12, 4],
-    [12, 4, 12, 7, 0, 10, 12, 14, 12, 7, 4, 10, 12, 24, 14, 10],
+    [0, 0, 12, _, 3, 0, 12, _, 0, 15, 12, _, 1, 0, 10, 12],
+    [0, _, 12, 0, 0, 15, _, 0, 12, 10, _, 0, 8, 7, 3, 1],
+    [0, 12, _, 0, 3, _, 12, 15, 0, 12, _, 0, 13, 12, 10, _],
+    [0, 0, 12, 0, _, 7, 8, 7, 0, _, 12, 0, 15, 13, 12, 10],
   ];
 
   const STAB_PHRASES = [
-    [12, 14, 16, 24, 16, 14, 10, 7],
-    [12, 19, 22, 24, 22, 16, 14, 10],
-    [7, 12, 16, 24, 26, 24, 14, 10],
-    [24, 16, 14, 12, 10, 7, 4, 10],
+    [12, 15, 19, 24, 22, 19, 15, 12],
+    [24, 25, 24, 19, 22, 19, 15, 13],
+    [12, 19, 20, 19, 24, 22, 19, 15],
+    [27, 24, 22, 19, 20, 19, 15, 12],
   ];
+
+  // Lead phrases, two octaves above the riff: 36=F#4, 37=G4, 39=A4, 43=C#5, 46=E5, 48=F#5.
+  const LEAD_PHRASES = [
+    [43, _, _, 46, _, _, 43, _, 39, _, _, 43, _, _, 37, _],
+    [36, _, _, 39, _, _, 43, _, 46, _, 43, _, 39, _, _, _],
+    [48, _, _, 46, _, _, 43, _, 46, _, _, 43, _, 39, _, _],
+    [37, _, 39, _, _, 36, _, _, _, _, 43, _, 46, _, 48, _],
+  ];
+  const LEAD_ORDER = [0, 1, 0, 3, 2, 1, 2, 3]; // One phrase per bar.
+  const LEAD_LEVEL = 0.5;
+  const LEAD_DRIVE = 75;
+  const LEAD_CRUSH_STEPS = 2; // Fewer steps sound more broken.
+  const LEAD_RING_HZ = 131; // Off the scale on purpose: its sidebands clash with the melody.
+  const TOP_LEVEL = 0.4;
+  const TOP_ECHO_FEEDBACK = 0.16; // The echo's distortion amplifies quiet sound about 4 times: at 0.25 it never dies out.
+
+  // Loudness of each maraca stroke in a bar, strongest between the kicks.
+  const MARACA_STROKES = [0.35, 0.3, 1.0, 0.45, 0.35, 0.3, 0.9, 0.6, 0.35, 0.3, 1.0, 0.45, 0.35, 0.6, 0.9, 0.55];
+  const MARACA_LEVEL = 0.8;
 
   const toggle = document.querySelector('#sound-toggle');
   const volume = document.querySelector('#sound-volume');
@@ -66,6 +87,11 @@ function createScore({ player, signals, isPlaying }) {
   let context;
   let output;
   let mix;
+  let topMix; // Maraca and lead: joins after the limiter, or the bass would squash them.
+  let leadInput;
+  let topSend; // Feeds the spectral cloud and the echo.
+  let topWet;
+  let topEchoFeedback = [];
   let acidSaw;
   let acidSub;
   let subGain;
@@ -206,6 +232,8 @@ function createScore({ player, signals, isPlaying }) {
     paCabinet.connect(limiter);
     limiter.connect(output);
 
+    buildTopLayers();
+
     roomSound = createRoomSound(context, context.destination);
     output.connect(roomSound.input);
 
@@ -220,6 +248,151 @@ function createScore({ player, signals, isPlaying }) {
 
     buildDualAcidVoice();
     updateMasterGain();
+  }
+
+  // Staircase curve, like audio with very few bits. Without oversampling, so its aliasing adds to the dirt.
+  function makeCrushCurve(steps) {
+    const shaper = context.createWaveShaper();
+    const curve = new Float32Array(4096);
+    for (let i = 0; i < curve.length; i++) {
+      const x = (i * 2) / (curve.length - 1) - 1;
+      curve[i] = Math.round(x * steps) / steps;
+    }
+    shaper.curve = curve;
+    return shaper;
+  }
+
+  // Impulse made of frozen partials of the riff's notes. Convolving with it multiplies both spectra, so each
+  // sound leaves behind a cloud of only the harmonics it shares with them.
+  function makeSpectralCloud() {
+    const seconds = 2.4;
+    const rate = context.sampleRate;
+    const length = Math.floor(rate * seconds);
+    const buffer = context.createBuffer(2, length, rate);
+    const degrees = [0, 3, 7, 10, 12];
+    for (let channel = 0; channel < 2; channel++) {
+      const data = buffer.getChannelData(channel);
+      for (let partial = 0; partial < 30; partial++) {
+        const octave = 3 + Math.floor(partial / degrees.length) * 0.5;
+        const stretch = 1 + (Math.random() - 0.5) * 0.016;
+        const hz = ROOT_F_SHARP_1_HZ * Math.pow(2, Math.floor(octave) + degrees[partial % degrees.length] / 12) * stretch * (octave % 1 ? 1.5 : 1);
+        const turn = (2 * Math.PI * hz) / rate;
+        const fade = Math.exp(-(1.9 + hz / 1800) / rate);
+        const phase = Math.random() * 2 * Math.PI;
+        const level = 1 / Math.sqrt(1 + partial);
+        // A shrinking rotation gives the fading sine without calling Math.sin per sample.
+        const turnX = Math.cos(turn) * fade;
+        const turnY = Math.sin(turn) * fade;
+        let x = Math.cos(phase) * level;
+        let y = Math.sin(phase) * level;
+        for (let i = 0; i < length; i++) {
+          data[i] += y;
+          const nextX = x * turnX - y * turnY;
+          y = x * turnY + y * turnX;
+          x = nextX;
+        }
+      }
+      const attack = rate * 0.03;
+      for (let i = 0; i < attack; i++) {
+        data[i] *= i / attack;
+      }
+    }
+    return buffer;
+  }
+
+  function buildTopLayers() {
+    topMix = context.createGain();
+    topMix.gain.value = 0;
+    const topLimiter = context.createDynamicsCompressor();
+    topLimiter.threshold.value = -12;
+    topLimiter.ratio.value = 8;
+    topLimiter.attack.value = 0.003;
+    topLimiter.release.value = 0.09;
+    const topTrim = context.createGain();
+    topTrim.gain.value = TOP_LEVEL;
+    topMix.connect(topLimiter);
+    topLimiter.connect(topTrim);
+    topTrim.connect(output);
+
+    topSend = context.createGain();
+    topWet = context.createGain();
+    topWet.connect(topMix);
+
+    // Lead: fuzz, ring modulation, bit crush and fuzz again, with the mud below the melody removed.
+    leadInput = context.createGain();
+    const fuzz = makeAcidFuzzCurve(LEAD_DRIVE);
+    const cleanLow = context.createBiquadFilter();
+    cleanLow.type = 'highpass';
+    cleanLow.frequency.value = 320;
+    const bite = context.createBiquadFilter();
+    bite.type = 'peaking';
+    bite.frequency.value = 2400;
+    bite.Q.value = 1.4;
+    bite.gain.value = 16;
+    const leadDry = context.createGain();
+    leadDry.gain.value = 0.42;
+    const ring = context.createGain();
+    ring.gain.value = 0.55;
+    const ringTone = context.createOscillator();
+    const ringDepth = context.createGain();
+    ringTone.type = 'square';
+    ringTone.frequency.value = LEAD_RING_HZ;
+    ringDepth.gain.value = 0.45;
+    ringTone.connect(ringDepth);
+    ringDepth.connect(ring.gain);
+    ringTone.start();
+    const crush = makeCrushCurve(LEAD_CRUSH_STEPS);
+    const secondFuzz = makeAcidFuzzCurve(16);
+    leadInput.connect(fuzz);
+    fuzz.connect(ring);
+    ring.connect(crush);
+    crush.connect(secondFuzz);
+    secondFuzz.connect(cleanLow);
+    cleanLow.connect(bite);
+    bite.connect(leadDry);
+    leadDry.connect(topMix);
+    leadDry.connect(topSend);
+
+    const cloud = context.createConvolver();
+    cloud.buffer = makeSpectralCloud();
+    const cloudFuzz = makeAcidFuzzCurve(9);
+    const cloudLevel = context.createGain();
+    cloudLevel.gain.value = 0.42;
+    topSend.connect(cloud);
+    cloud.connect(cloudFuzz);
+    cloudFuzz.connect(cloudLevel);
+    cloudLevel.connect(topWet);
+
+    // Ping-pong echo on dotted eighths. Each repeat is distorted again and loses some treble.
+    const merger = context.createChannelMerger(2);
+    const sides = [0, 1].map((channel) => {
+      const delay = context.createDelay(1.0);
+      delay.delayTime.value = STEP_SEC * 3;
+      const dirt = makeAcidFuzzCurve(3.2);
+      const tone = context.createBiquadFilter();
+      tone.type = 'bandpass';
+      tone.frequency.value = channel ? 1900 : 1400;
+      tone.Q.value = 0.6;
+      const feedback = context.createGain();
+      feedback.gain.value = TOP_ECHO_FEEDBACK;
+      delay.connect(dirt);
+      dirt.connect(tone);
+      tone.connect(feedback);
+      tone.connect(merger, 0, channel);
+      return { delay, feedback };
+    });
+    sides[0].feedback.connect(sides[1].delay);
+    sides[1].feedback.connect(sides[0].delay);
+    topEchoFeedback = sides.map((side) => side.feedback);
+    const mono = context.createGain();
+    mono.channelCount = 1;
+    mono.channelCountMode = 'explicit';
+    topSend.connect(mono);
+    mono.connect(sides[0].delay);
+    const echoLevel = context.createGain();
+    echoLevel.gain.value = 0.55;
+    merger.connect(echoLevel);
+    echoLevel.connect(topWet);
   }
 
   function buildDualAcidVoice() {
@@ -313,6 +486,9 @@ function createScore({ player, signals, isPlaying }) {
     duck.gain.cancelScheduledValues(time);
     duck.gain.setValueAtTime(0.24, time);
     duck.gain.exponentialRampToValueAtTime(1.0, time + BEAT_SEC * 0.72);
+    topWet.gain.cancelScheduledValues(time);
+    topWet.gain.setValueAtTime(0.35, time);
+    topWet.gain.exponentialRampToValueAtTime(1.0, time + BEAT_SEC * 0.6);
   }
 
   function playIndustrialCrunch(time, duration, level, frequency, pan, grittyClap) {
@@ -444,6 +620,82 @@ function createScore({ player, signals, isPlaying }) {
     };
   }
 
+  function playMaraca(time, strength, forward) {
+    const source = context.createBufferSource();
+    const band = context.createBiquadFilter();
+    const gain = context.createGain();
+    const stereo = context.createStereoPanner();
+    const length = forward ? 0.075 : 0.05;
+
+    source.buffer = noiseBuffer;
+    band.type = 'bandpass';
+    band.frequency.value = forward ? 5200 : 6600; // The two directions of the shake sound different.
+    band.Q.value = 1.1;
+    stereo.pan.value = forward ? 0.18 : 0.3;
+
+    // The beads take a moment to land, unlike a drum hit.
+    gain.gain.setValueAtTime(SILENCE, time);
+    gain.gain.linearRampToValueAtTime(strength * MARACA_LEVEL, time + 0.012);
+    gain.gain.exponentialRampToValueAtTime(SILENCE, time + length);
+
+    source.connect(band);
+    band.connect(gain);
+    gain.connect(stereo);
+    stereo.connect(topMix);
+    if (strength > 0.8) {
+      stereo.connect(topSend);
+    }
+    source.start(time, Math.random() * 0.8);
+    source.stop(time + length + 0.01);
+    source.onended = () => {
+      source.disconnect();
+      band.disconnect();
+      gain.disconnect();
+      stereo.disconnect();
+    };
+  }
+
+  function playLead(time, note) {
+    const body = context.createOscillator();
+    const edge = context.createOscillator();
+    const edgeGain = context.createGain();
+    const tone = context.createBiquadFilter();
+    const gain = context.createGain();
+
+    const drift = 1 + Math.sin(step * 0.37) * externalTipsiness * 0.022;
+    const hz = ROOT_F_SHARP_1_HZ * Math.pow(2, note / 12) * drift;
+    body.type = 'triangle';
+    edge.type = 'square';
+    body.frequency.value = hz;
+    edge.frequency.value = hz * 1.004;
+    edgeGain.gain.value = 0.35;
+    tone.type = 'lowpass';
+    tone.Q.value = 3;
+    tone.frequency.setValueAtTime(6000 + externalDrive * 1400, time);
+    tone.frequency.exponentialRampToValueAtTime(900, time + STEP_SEC * 2);
+
+    gain.gain.setValueAtTime(SILENCE, time);
+    gain.gain.linearRampToValueAtTime(LEAD_LEVEL, time + 0.004);
+    gain.gain.exponentialRampToValueAtTime(SILENCE, time + STEP_SEC * 3.3);
+
+    body.connect(tone);
+    edge.connect(edgeGain);
+    edgeGain.connect(tone);
+    tone.connect(gain);
+    gain.connect(leadInput);
+    for (const osc of [body, edge]) {
+      osc.start(time);
+      osc.stop(time + STEP_SEC * 3.5);
+    }
+    body.onended = () => {
+      body.disconnect();
+      edge.disconnect();
+      edgeGain.disconnect();
+      tone.disconnect();
+      gain.disconnect();
+    };
+  }
+
   function readClubEnergy() {
     const validSignals = Array.isArray(signals) ? signals : [];
     const collected = validSignals.filter((s) => s.got).length;
@@ -460,7 +712,7 @@ function createScore({ player, signals, isPlaying }) {
   function mutateAcidPhrase() {
     const base = ACID_PATTERNS[Math.floor(Math.random() * ACID_PATTERNS.length)];
     phrase = base.map((note, idx) => {
-      if (idx === 0 || idx === 1 || idx === 6 || idx === 9) {
+      if (idx === 0 || idx === 2 || idx === 8) {
         return note;
       }
       const roll = Math.random();
@@ -468,12 +720,12 @@ function createScore({ player, signals, isPlaying }) {
         return null;
       }
       if (roll < 0.22) {
-        return [0, 4, 7, 10, 12, 14, 24][Math.floor(Math.random() * 7)];
+        return [0, 1, 3, 7, 10, 12, 15][Math.floor(Math.random() * 7)];
       }
       return note;
     });
-    accents = phrase.map((note, idx) => idx % 4 === 1 || idx === 0 || idx === 11 || Math.random() < 0.34);
-    slides = phrase.map((_, idx) => idx === 3 || idx === 5 || idx === 10 || Math.random() < 0.36);
+    accents = phrase.map((note, idx) => idx % 8 === 2 || idx === 0 || idx === 9 || idx === 12 || Math.random() < 0.34);
+    slides = phrase.map((_, idx) => idx === 1 || idx === 7 || idx === 13 || Math.random() < 0.36);
     gritColor = 0.86 + Math.random() * 0.52;
     swing = 0.02 + Math.random() * 0.06;
   }
@@ -490,7 +742,7 @@ function createScore({ player, signals, isPlaying }) {
     const noteTime = time + (position % 2 ? STEP_SEC * swing : 0);
 
     if (state.collected > seenSignals) {
-      [12, 16, 24].forEach((n, idx) => playDistortedStab(time + idx * STEP_SEC, n, idx * 0.5 - 0.5));
+      [12, 15, 24].forEach((n, idx) => playDistortedStab(time + idx * STEP_SEC, n, idx * 0.5 - 0.5));
       seenSignals = state.collected;
       resonance = 1.0;
     }
@@ -509,6 +761,15 @@ function createScore({ player, signals, isPlaying }) {
     }
     if (position % 2 === 1 && Math.random() < 0.45) {
       playIndustrialCrunch(noteTime, 0.04, 0.075, 2450, -0.22, false);
+    }
+
+    playMaraca(noteTime, MARACA_STROKES[position], position % 2 === 0);
+
+    // The lead enters after two bars and rests for two in every sixteen.
+    const leadRests = step < 32 || bar % 16 === 12 || bar % 16 === 13;
+    const leadNote = LEAD_PHRASES[LEAD_ORDER[bar % LEAD_ORDER.length]][position];
+    if (!leadRests && leadNote !== null) {
+      playLead(noteTime, leadNote);
     }
 
     const note = phrase[position];
@@ -560,8 +821,10 @@ function createScore({ player, signals, isPlaying }) {
       visualNotes.length = 0;
       visualNote = null;
 
-      mix.gain.cancelScheduledValues(context.currentTime);
-      mix.gain.setTargetAtTime(1.0, context.currentTime, 0.06);
+      for (const bus of [mix, topMix]) {
+        bus.gain.cancelScheduledValues(context.currentTime);
+        bus.gain.setTargetAtTime(1.0, context.currentTime, 0.06);
+      }
       clearInterval(scheduler);
       scheduler = setInterval(scheduleScore, 25);
       scheduleScore();
@@ -583,10 +846,12 @@ function createScore({ player, signals, isPlaying }) {
     clearInterval(scheduler);
     const now = context.currentTime;
     if (win) {
-      [12, 16, 19, 24].forEach((n, idx) => playDistortedStab(now + idx * 0.11, n, 0));
+      [12, 15, 19, 24].forEach((n, idx) => playDistortedStab(now + idx * 0.11, n, 0));
     }
-    mix.gain.cancelScheduledValues(now);
-    mix.gain.setTargetAtTime(0, now + 0.25, 0.35);
+    for (const bus of [mix, topMix]) {
+      bus.gain.cancelScheduledValues(now);
+      bus.gain.setTargetAtTime(0, now + 0.25, 0.35);
+    }
     fadeTimer = setTimeout(() => {
       if (!running) {
         context.suspend().catch(() => {});
@@ -617,6 +882,9 @@ function createScore({ player, signals, isPlaying }) {
     paCabinet.frequency.setTargetAtTime(cabinetHz, now, 0.18);
     echoFeedback.gain.setTargetAtTime(0.30 + externalTipsiness * 0.22, now, 0.18);
     echoWet.gain.setTargetAtTime(0.22 + externalTipsiness * 0.24, now, 0.18);
+    for (const feedback of topEchoFeedback) {
+      feedback.gain.setTargetAtTime(TOP_ECHO_FEEDBACK + externalTipsiness * 0.045, now, 0.18);
+    }
   }
 
   if (toggle) {
