@@ -1,0 +1,43 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scenes/club.gd" id="1_club"]
+[ext_resource type="Script" path="res://scenes/lights.gd" id="2_lights"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="4_hud"]
+[ext_resource type="Script" path="res://scenes/club_guests.gd" id="5_guests"]
+[ext_resource type="Script" path="res://scenes/club_effects.gd" id="6_effects"]
+[ext_resource type="Script" path="res://scenes/club_interactions.gd" id="7_interactions"]
+
+[sub_resource type="Environment" id="Environment_club"]
+background_mode = 1
+background_color = Color(0.071, 0.059, 0.043, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.24, 0.21, 0.16, 1)
+ambient_light_energy = 0.65
+fog_enabled = true
+fog_light_color = Color(0.086, 0.071, 0.047, 1)
+fog_density = 0.018
+
+[node name="ClubMain" type="Node3D"]
+script = ExtResource("1_club")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_club")
+
+[node name="World" type="Node3D" parent="."]
+
+[node name="Guests" type="Node3D" parent="."]
+script = ExtResource("5_guests")
+
+[node name="Interactions" type="Node3D" parent="."]
+script = ExtResource("7_interactions")
+
+[node name="Effects" type="Node3D" parent="."]
+script = ExtResource("6_effects")
+
+[node name="Lights" type="Node3D" parent="."]
+script = ExtResource("2_lights")
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+
+[node name="Hud" parent="." instance=ExtResource("4_hud")]

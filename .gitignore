@@ -1,2 +1,4 @@
 .aws
 .codex
+dist/
+godot/.godot/

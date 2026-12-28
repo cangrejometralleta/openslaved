@@ -1,0 +1,81 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/hud.gd" id="1_hud"]
+
+[node name="Hud" type="CanvasLayer"]
+layer = 2
+script = ExtResource("1_hud")
+
+[node name="TopBar" type="HBoxContainer" parent="."]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 20.0
+offset_top = 16.0
+offset_right = -20.0
+offset_bottom = 44.0
+
+[node name="ChapterLabel" type="Label" parent="TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "out of phase"
+
+[node name="TimerLabel" type="Label" parent="TopBar"]
+layout_mode = 2
+text = "00:00"
+horizontal_alignment = 2
+
+[node name="HintLabel" type="Label" parent="."]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -84.0
+offset_right = -20.0
+offset_bottom = -56.0
+text = "WASD: move · Space: beat · B: dance · E: interact · Q: drink · X: bar stool · L: lights"
+
+[node name="IntroOverlay" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.03, 0.03, 0.05, 0.92)
+
+[node name="Card" type="VBoxContainer" parent="IntroOverlay"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -150.0
+offset_right = 240.0
+offset_bottom = 150.0
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="IntroOverlay/Card"]
+layout_mode = 2
+text = "OpenSlaved"
+horizontal_alignment = 1
+
+[node name="Lede" type="Label" parent="IntroOverlay/Card"]
+layout_mode = 2
+text = "Explore the floor, share a drink and dance with the crowd. The bar is on the left; the restroom is at the back."
+autowrap_mode = 3
+
+[node name="Warning" type="Label" parent="IntroOverlay/Card"]
+layout_mode = 2
+text = "PHOTOSENSITIVE EPILEPSY WARNING: strobe mode uses intense flashes. Gentle mode disables flashes. Press L to switch during play."
+autowrap_mode = 3
+
+[node name="Buttons" type="VBoxContainer" parent="IntroOverlay/Card"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="GentleButton" type="Button" parent="IntroOverlay/Card/Buttons"]
+layout_mode = 2
+text = "Enter in gentle mode"
+
+[node name="StrobeButton" type="Button" parent="IntroOverlay/Card/Buttons"]
+layout_mode = 2
+text = "Enter with intense strobes"
