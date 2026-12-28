@@ -1,8 +1,8 @@
-# OpenSlaved — Visual & Art Direction
+# Slave of Disco — Visual & Art Direction
 
 ## 1. Core Pillar: Overprinted Risograph Strobe
 
-OpenSlaved uses flat, high-contrast color blocking inspired by *Slave of God* (2012):
+Slave of Disco uses flat, high-contrast color blocking inspired by *Slave of God* (2012):
 
 - **4-ink risograph overprint** (`ink`, `midtone`, `accent`, `paper`) snapping on musical beats in Strobe mode.
 - **Graphic silhouettes over surface detail** — faceted low-poly bodies, bold floor grid lines, and sweeping geometric beams.

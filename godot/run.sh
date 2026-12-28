@@ -24,7 +24,7 @@ find_python_binary() {
 }
 
 serve_web_export() {
-  echo "Serving OpenSlaved (Godot Web) at http://127.0.0.1:$PORT"
+  echo "Serving Slave of Disco (Godot Web) at http://127.0.0.1:$PORT"
   "$PYTHON_BIN" -m http.server "$PORT" --bind 127.0.0.1 --directory "$OUT_DIR"
 }
 

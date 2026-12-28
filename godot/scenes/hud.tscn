@@ -55,8 +55,14 @@ theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="IntroOverlay/Card"]
 layout_mode = 2
-text = "OpenSlaved"
+text = "Slave of Disco"
 horizontal_alignment = 1
+
+[node name="Tagline" type="Label" parent="IntroOverlay/Card"]
+layout_mode = 2
+text = "An open source game inspired by Slave of God"
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Lede" type="Label" parent="IntroOverlay/Card"]
 layout_mode = 2

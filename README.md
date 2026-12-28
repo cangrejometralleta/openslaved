@@ -1,8 +1,10 @@
-# OpenSlaved
+# Slave of Disco
+
+*An open source game inspired by Slave of God.*
 
 An open, browser-based implementation inspired by **[Slave of God](https://www.increpare.com/game/slave-of-god.html)**, the 2012 game by increpare.
 
-OpenSlaved explores the feeling of losing yourself in a nightclub: movement, music, flashing lights, and encounters with strangers. Its aim is to reinterpret that experience in a publicly available web project that people can inspect and develop further. This is an independent reinterpretation, not an official release or a direct port of the original game's Unity source.
+Slave of Disco (called OpenSlaved until December 2026, a name this repository keeps) explores the feeling of losing yourself in a nightclub: movement, music, flashing lights, and encounters with strangers. Its aim is to reinterpret that experience in a publicly available web project that people can inspect and develop further. This is an independent reinterpretation, not an official release or a direct port of the original game's Unity source.
 
 The **Godot 4.8 Web (WebGL 2.0)** build is the default version served from the repository root and GitHub Pages. The original Three.js version is preserved at `legacy/index.html`.
 

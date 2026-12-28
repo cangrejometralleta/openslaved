@@ -94,7 +94,7 @@ const server = http.createServer((request, response) => {
 });
 
 server.listen(port, '127.0.0.1', () => {
-  console.log(`OpenSlaved dev server: http://127.0.0.1:${port}`);
+  console.log(`Slave of Disco dev server: http://127.0.0.1:${port}`);
   console.log('Edit a file and the page reloads in Chrome automatically. Ctrl+C stops the server.');
 });
 
@@ -109,8 +109,8 @@ server.on('error', error => {
     response.setEncoding('utf8');
     response.on('data', chunk => { page += chunk; });
     response.on('end', () => {
-      if (response.statusCode === 200 && page.includes('<title>OpenSlaved')) {
-        console.log(`OpenSlaved dev server is already running: http://127.0.0.1:${port}`);
+      if (response.statusCode === 200 && page.includes('<title>Slave of Disco')) {
+        console.log(`Slave of Disco dev server is already running: http://127.0.0.1:${port}`);
         console.log('Keep using that page; saved changes reload automatically.');
         return;
       }

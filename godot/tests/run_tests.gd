@@ -23,7 +23,7 @@ func _init() -> void:
 		quit(1)
 		return
 
-	print("OK: all OpenSlaved core tests passed.")
+	print("OK: all Slave of Disco core tests passed.")
 	quit(0)
 
 

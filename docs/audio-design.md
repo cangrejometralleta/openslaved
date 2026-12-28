@@ -1,4 +1,4 @@
-# OpenSlaved — Dynamic Acid Audio Design
+# Slave of Disco — Dynamic Acid Audio Design
 
 ## 1. Reference Analysis (*Slave of God* Dance-Floor Capture)
 
