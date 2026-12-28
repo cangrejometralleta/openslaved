@@ -8,7 +8,7 @@ Slave of Disco (called OpenSlaved until December 2026, a name this repository ke
 
 The **Godot 4.8 Web (WebGL 2.0)** build is the default version served from the repository root and GitHub Pages. The original Three.js version is preserved at `legacy/index.html`.
 
-**[Play in your browser](https://cangrejometralleta.github.io/openslaved/)** on a computer, phone or tablet.
+**[Play in your browser](https://cangrejometralleta.github.io/openslaved/)** on a computer, phone or tablet. It is also **[on itch.io](https://cangrejo-metralleta.itch.io/slave-of-disco)**, where only sharing music from another browser tab is unavailable.
 
 ## The experience
 
