@@ -65,6 +65,7 @@ Proportions are constants at the top of `club_screen.gdshader`, in drawing units
 
 ## 5. HUD Immersion (`hud.gd`, `club.gd`)
 
+- HUD text always sits on a `CLUB_BLACK` panel (`80%` opaque) that is only as big as the text, so it stays readable over the club lights.
 - Bottom hints auto-clear once on the dance floor unless a transient action message is active.
 - Press **H** at any time to toggle the entire HUD chrome for a pure full-bleed viewport.
 

@@ -8,6 +8,7 @@ signal touch_enabled
 
 const CARD_WIDTH := 480.0
 const CARD_MARGIN := 20.0
+const TEXT_PADDING := Vector2(8.0, 3.0)
 
 @onready var _intro: Control = $IntroOverlay
 @onready var _top_bar: Control = $TopBar
@@ -24,6 +25,8 @@ var touch: TouchControls
 func _ready() -> void:
 	$IntroOverlay/Card/Buttons/StrobeButton.pressed.connect(func() -> void: choose_entry(false))
 	$IntroOverlay/Card/Buttons/GentleButton.pressed.connect(func() -> void: choose_entry(true))
+	add_text_backing()
+	show_hint(_hint.text)
 
 
 # Touch laptops keep the mouse layout until someone actually touches the screen.
@@ -43,9 +46,7 @@ func enable_touch() -> void:
 
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	_hint.offset_left = CARD_MARGIN
-	_hint.offset_right = -CARD_MARGIN
-	_hint.offset_top = 40.0
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint.offset_top = 48.0
 	_card.grow_vertical = Control.GROW_DIRECTION_BOTH
 	for button: Button in $IntroOverlay/Card/Buttons.get_children():
 		button.custom_minimum_size.y = 48.0
@@ -65,12 +66,13 @@ func fit_touch_screen() -> void:
 	var half := minf(CARD_WIDTH, width - CARD_MARGIN * 2.0) * 0.5
 	_card.offset_left = -half
 	_card.offset_right = half
+	fit_hint()
 
 
 func toggle_hud_chrome() -> bool:
 	hud_visible = not hud_visible
 	_top_bar.visible = hud_visible
-	_hint.visible = hud_visible
+	fit_hint()
 	return hud_visible
 
 
@@ -92,4 +94,35 @@ func show_status(zone: String, gentle_mode: bool, multiplier: int, glasses: int,
 
 
 func show_hint(message: String) -> void:
-	_hint.text = TouchHints.translate_hint(message) if touch != null else message
+	var text := TouchHints.translate_hint(message) if touch != null else message
+	if text == _hint.text and _hint.visible:
+		return
+	_hint.text = text
+	fit_hint()
+
+
+# Club lights shine right behind the text, so every label sits on a dark panel of its own size.
+func add_text_backing() -> void:
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color(Palette.CLUB_BLACK, 0.8)
+	panel.set_corner_radius_all(6)
+	panel.content_margin_left = TEXT_PADDING.x
+	panel.content_margin_right = TEXT_PADDING.x
+	panel.content_margin_top = TEXT_PADDING.y
+	panel.content_margin_bottom = TEXT_PADDING.y
+	for label: Label in [_chapter, _timer, _hint]:
+		label.add_theme_stylebox_override("normal", panel)
+	_chapter.size_flags_horizontal = Control.SIZE_EXPAND
+
+
+# As wide as its text, wrapping only when the screen is narrower.
+func fit_hint() -> void:
+	_hint.visible = hud_visible and not _hint.text.is_empty()
+	var font := _hint.get_theme_font("font")
+	var text_width := font.get_string_size(_hint.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _hint.get_theme_font_size("font_size")).x
+	var needed := ceilf(text_width) + TEXT_PADDING.x * 2.0 + 2.0
+	var available := get_viewport().get_visible_rect().size.x - CARD_MARGIN * 2.0
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if needed > available else TextServer.AUTOWRAP_OFF
+	_hint.anchor_right = 0.0
+	_hint.offset_right = _hint.offset_left + minf(needed, available)
+	_hint.size.y = 0.0
