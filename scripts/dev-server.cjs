@@ -28,7 +28,9 @@ function snapshot() {
       const fullPath = path.join(directory, entry.name);
       if (entry.isDirectory()) walk(fullPath);
       else {
-        const stat = fs.statSync(fullPath);
+        // Builds create and remove temporary files while this walks the tree.
+        const stat = fs.statSync(fullPath, { throwIfNoEntry: false });
+        if (!stat) continue;
         files.push(`${path.relative(root, fullPath)}:${stat.size}:${stat.mtimeMs}`);
       }
     }
