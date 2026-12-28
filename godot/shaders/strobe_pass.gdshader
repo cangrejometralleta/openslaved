@@ -56,14 +56,6 @@ void fragment() {
 		float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
 		color = mix(color, ink, (1.0 - smoothstep(0.04, 0.16, luma)) * 0.65 * strength);
 		color = mix(color, paper, smoothstep(0.78, 0.94, luma) * 0.55 * strength);
-
-		// Converging espresso-black radial sunburst wedges cutting across the room on beat pulses.
-		vec2 radial_uv = (uv - vec2(0.5, 0.48)) * vec2(1.78, 1.0);
-		float angle = atan(radial_uv.y, radial_uv.x);
-		float burst = sin(angle * 6.0 + floor(phase) * 1.05);
-		float ray_mask = step(0.64 - pulse * 0.14, burst) * step(0.13, length(radial_uv));
-		float ray_active = step(0.38, pulse);
-		color = mix(color, ink, ray_mask * ray_active * 0.88 * strength);
 	}
 
 	COLOR = vec4(color, 1.0);

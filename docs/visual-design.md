@@ -6,7 +6,7 @@ OpenSlaved uses flat, high-contrast color blocking inspired by *Slave of God* (2
 
 - **4-ink risograph overprint** (`ink`, `midtone`, `accent`, `paper`) snapping on musical beats in Strobe mode.
 - **Graphic silhouettes over surface detail** — faceted low-poly bodies, bold floor grid lines, and sweeping geometric beams.
-- **Gentle Mode (`L`)** — disables full-screen risograph inversions, glitch tears, radial wedges, and fiery aura flickers while keeping the stylized room legible.
+- **Gentle Mode (`L`)** — disables full-screen risograph inversions, glitch tears, light beams, and fiery aura flickers while keeping the stylized room legible.
 
 ## 2. Characters & Choreography (`guest_mesh.gd`, `club_guests.gd`)
 
@@ -22,7 +22,8 @@ OpenSlaved uses flat, high-contrast color blocking inspired by *Slave of God* (2
 - `ceiling_dots.gdshader` — perforated circular dot-matrix light banks across the ceiling.
 - `wall_rings.gdshader` — diagonal multi-color scanlines and geometric strobe wedges on the side walls.
 - `club_screen.gdshader` — amber-framed dance-floor screen (`7.68m × 4.32m`) and unframed restroom screen (`3.84m × 2.16m`). Both show shared video, or the idle eye over swirling liquid op-art ribbons when there is none (see section 4).
-- `strobe_pass.gdshader` — full-screen 4-ink risograph quantizer, horizontal RGB chromatic separation (`8–24px`), row-slice scanline glitch jitter, radial sunburst wedges, and tipsiness blur.
+- `light_beam.gdshader` — six translucent spotlight cones turning slowly from a ceiling hub over the dance floor, alternating the chord's `bleed` and `pop` colors. They add light only (never black), fade out before the tip, are cut where they would cross in front of the projection screen, and are hidden in Gentle Mode.
+- `strobe_pass.gdshader` — full-screen 4-ink risograph quantizer, horizontal RGB chromatic separation (`8–24px`), row-slice scanline glitch jitter, and tipsiness blur. It draws no shapes of its own: anything locked to the view instead of the room causes motion sickness.
 
 ## 4. Projection Screens & Idle States
 

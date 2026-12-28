@@ -8,6 +8,7 @@ const CEILING_SHADER := preload("res://shaders/ceiling_dots.gdshader")
 const WALL_SHADER := preload("res://shaders/wall_rings.gdshader")
 const SCREEN_SHADER := preload("res://shaders/club_screen.gdshader")
 const STROBE_SHADER := preload("res://shaders/strobe_pass.gdshader")
+const BEAM_SHADER := preload("res://shaders/light_beam.gdshader")
 
 const SCREEN_CENTRE := Vector3(3.2, 2.38, -23.77)
 const SCREEN_SIZE := Vector2(7.68, 4.32)
@@ -15,14 +16,20 @@ const SCREEN_SIZE := Vector2(7.68, 4.32)
 const MAIN_EYE_SIZE := 0.775
 const MAIN_EYE_LIFT := 0.109
 
+const BEAM_COUNT := 6
+const BEAM_LENGTH := 8.5
+const BEAM_HUB := Vector3(1.2, 4.3, -13.0)
+const BEAM_DIP := 0.08
+const BEAM_TURN_PER_BEAT := 0.14
+
 var world_mat: ShaderMaterial
 var _floor_mat: ShaderMaterial
 var _ceiling_mat: ShaderMaterial
 var _wall_mat: ShaderMaterial
 var _screen_mats: Array[ShaderMaterial] = [] # Main screen first, then the restroom.
 var _strobe_mat: ShaderMaterial
-var _blade_pivot: Node3D
-var _blade_mats: Array[StandardMaterial3D] = []
+var _beam_pivot: Node3D
+var _beam_mats: Array[ShaderMaterial] = []
 var _melody_smooth := 0.0
 var _video_cropped := false
 
@@ -32,7 +39,7 @@ func _ready() -> void:
 	build_ceiling_matrix()
 	build_wall_panels()
 	build_framed_screens()
-	build_sunburst_wedges()
+	build_light_beams()
 	build_strobe_layer()
 
 
@@ -96,26 +103,38 @@ func set_screen_parameter(param: StringName, value: Variant) -> void:
 		mat.set_shader_parameter(param, value)
 
 
-func build_sunburst_wedges() -> void:
-	_blade_pivot = Node3D.new()
-	_blade_pivot.position = Vector3(1.2, 4.3, -13.0)
-	add_child(_blade_pivot)
+func build_light_beams() -> void:
+	_beam_pivot = Node3D.new()
+	_beam_pivot.position = BEAM_HUB
+	add_child(_beam_pivot)
 
-	for idx in range(6):
-		var angle := float(idx) * TAU / 6.0
-		var wedge := BoxMesh.new()
-		wedge.size = Vector3(0.24, 0.14, 15.0)
+	for idx in range(2):
+		var mat := ShaderMaterial.new()
+		mat.shader = BEAM_SHADER
+		mat.set_shader_parameter("beam_length", BEAM_LENGTH)
+		mat.set_shader_parameter("screen_centre", SCREEN_CENTRE)
+		mat.set_shader_parameter("screen_size", SCREEN_SIZE)
+		_beam_mats.append(mat)
 
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_blade_mats.append(mat)
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.05
+	cone.bottom_radius = 0.55
+	cone.height = BEAM_LENGTH
+	cone.cap_top = false
+	cone.cap_bottom = false
 
+	for idx in range(BEAM_COUNT):
+		var arm := Node3D.new()
+		arm.rotation.y = float(idx) * TAU / float(BEAM_COUNT)
+		_beam_pivot.add_child(arm)
+
+		# Lay the cone along the arm with its narrow end at the hub, dipping slightly outward.
 		var mesh := MeshInstance3D.new()
-		mesh.mesh = wedge
-		mesh.position = Vector3(cos(angle) * 2.2, -0.35 - float(idx % 2) * 0.4, sin(angle) * 2.2)
-		mesh.rotation = Vector3(0.22, -angle, 0.0)
-		mesh.material_override = mat
-		_blade_pivot.add_child(mesh)
+		mesh.mesh = cone
+		mesh.rotation.x = PI * 0.5 - BEAM_DIP
+		mesh.position = Vector3(0.0, -sin(BEAM_DIP), -cos(BEAM_DIP)) * BEAM_LENGTH * 0.5
+		mesh.material_override = _beam_mats[idx % 2]
+		arm.add_child(mesh)
 
 
 func build_strobe_layer() -> void:
@@ -176,7 +195,7 @@ func update_club_effects(
 
 	apply_world_and_floor(paper, ink, grid_col, bleed, pop, phase, pulse, energy, gentle_val)
 	apply_walls_and_screen(paper, bleed, pop, phase, gentle_val)
-	update_wedges_and_strobe(paper, ink, bleed, pop, beat, pulse, energy, player_pos, room_distance, tipsiness, gentle_mode)
+	update_beams_and_strobe(paper, ink, bleed, pop, beat, pulse, energy, player_pos, room_distance, tipsiness, gentle_mode)
 
 
 func apply_world_and_floor(
@@ -240,7 +259,7 @@ func toggle_video_crop() -> bool:
 	return _video_cropped
 
 
-func update_wedges_and_strobe(
+func update_beams_and_strobe(
 	paper: Color,
 	ink: Color,
 	bleed: Color,
@@ -253,10 +272,11 @@ func update_wedges_and_strobe(
 	tipsiness: float,
 	gentle_mode: bool
 ) -> void:
-	_blade_pivot.visible = not gentle_mode
-	_blade_pivot.rotation.y = floor(beat) * 0.52
-	for idx in range(_blade_mats.size()):
-		_blade_mats[idx].albedo_color = ink if idx % 2 == 0 else paper
+	_beam_pivot.visible = not gentle_mode
+	_beam_pivot.rotation.y = fmod(beat * BEAM_TURN_PER_BEAT, TAU)
+	for idx in range(_beam_mats.size()):
+		_beam_mats[idx].set_shader_parameter("beam_col", bleed if idx == 0 else pop)
+		_beam_mats[idx].set_shader_parameter("strength", 0.85 + pulse * 0.15)
 
 	var past_turn := player_pos.z > 0.0 and player_pos.z < ClubLayout.ENTRANCE_TURN_Z
 	var intense := (not gentle_mode) and (past_turn or room_distance < 0.7)
