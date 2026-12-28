@@ -41,6 +41,24 @@
     return score;
   }
 
+  // Browsers keep audio suspended until the page gets a click or key press.
+  function runAfterFirstGesture(action) {
+    const activation = navigator.userActivation;
+    if (!activation || activation.hasBeenActive) {
+      action();
+      return;
+    }
+    const gestures = ['pointerdown', 'pointerup', 'keydown'];
+    const onGesture = () => {
+      if (!activation.hasBeenActive) {
+        return;
+      }
+      gestures.forEach((name) => window.removeEventListener(name, onGesture, true));
+      action();
+    };
+    gestures.forEach((name) => window.addEventListener(name, onGesture, true));
+  }
+
   function readExternalFrame(external) {
     return {
       externalActive: true,
@@ -135,10 +153,12 @@
   window.openSlavedBridge = {
     start() {
       playing = true;
-      const activeScore = ensureScore();
-      if (activeScore && !(window.clubAudioFrame && window.clubAudioFrame.active)) {
-        activeScore.start();
-      }
+      runAfterFirstGesture(() => {
+        const activeScore = ensureScore();
+        if (activeScore && !(window.clubAudioFrame && window.clubAudioFrame.active)) {
+          activeScore.start();
+        }
+      });
     },
     openMusicSource() {
       if (typeof window.openClubMusicSource === 'function') {

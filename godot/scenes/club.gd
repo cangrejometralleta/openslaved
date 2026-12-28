@@ -30,6 +30,9 @@ func _ready() -> void:
 	_player.reset_player()
 	var init_chord := _effects.select_active_chord(0.0, true)
 	_guests.apply_risograph_chord(init_chord, 0.0)
+	# Debug builds skip the entry menu; release builds always show the strobe warning.
+	if OS.is_debug_build():
+		_hud.choose_entry(false)
 
 
 func start_club_session(gentle_mode: bool) -> void:
