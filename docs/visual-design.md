@@ -67,3 +67,12 @@ Proportions are constants at the top of `club_screen.gdshader`, in drawing units
 
 - Bottom hints auto-clear once on the dance floor unless a transient action message is active.
 - Press **H** at any time to toggle the entire HUD chrome for a pure full-bleed viewport.
+
+### Touch controls (`touch_controls.gd`, `touch_button.gd`)
+
+- They appear on phones and tablets, or on the first touch of any screen. The mouse layout never shows them.
+- One look for every control: `CLUB_BLACK` fill, a 1 px `ACCENT_MINT` outline and `ACCENT_CREAM` text. A pressed or active control turns solid mint.
+- Joystick at the bottom left, buttons at the bottom right with the most used ones closest to the thumb. The center stays clear.
+- Sizes are CSS pixels, so buttons (`72 × 52`) keep the same size on every phone.
+- Hints move to the top and name buttons instead of keys. Add new key names to `touch_hints.gd`.
+- Portrait widens the view to `95°` vertically so the room still reads on a narrow screen.

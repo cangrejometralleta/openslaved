@@ -39,6 +39,7 @@ copy_audio_bridge() {
   cp "$ROOT_DIR/src/audio.js" "$OUT_DIR/audio.js"
   cp "$ROOT_DIR/src/tab-audio.js" "$OUT_DIR/tab-audio.js"
   cp "$GODOT_DIR/web/audio-bridge.js" "$OUT_DIR/audio-bridge.js"
+  cp "$GODOT_DIR/web/motion-bridge.js" "$OUT_DIR/motion-bridge.js"
 }
 
 check_godot_binary

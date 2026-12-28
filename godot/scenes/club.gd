@@ -11,6 +11,10 @@ extends Node3D
 @onready var _hud: ClubHud = $Hud
 
 var _audio := AudioProvider.new()
+var _motion := MotionProvider.new()
+var _gyro := GyroLook.new()
+var _gyro_on := false
+var _gyro_deadline := 0.0
 var _rhythm := RhythmState.new()
 var _drink := DrinkState.new()
 var _smoke := SmokeState.new()
@@ -25,11 +29,15 @@ func _ready() -> void:
 	_effects.world_mat = ClubBuilder.make_world_material()
 	ClubBuilder.build_club_geometry($World, _effects.world_mat)
 	_audio.connect_audio_bridge()
+	_motion.connect_motion_bridge()
 	_hud.entry_chosen.connect(start_club_session)
+	_hud.touch_enabled.connect(connect_touch_controls)
 	_player.interact_clicked.connect(handle_club_interact)
 	_player.reset_player()
 	var init_chord := _effects.select_active_chord(0.0, true)
 	_guests.apply_risograph_chord(init_chord, 0.0)
+	if _motion.is_touch_primary():
+		_hud.enable_touch()
 	# Debug builds skip the entry menu; release builds always show the strobe warning.
 	if OS.is_debug_build():
 		_hud.choose_entry(false)
@@ -46,9 +54,54 @@ func start_club_session(gentle_mode: bool) -> void:
 	_guests.reset_guest_drinks()
 	_player.reset_player()
 	_player.active = true
-	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	if _hud.touch == null:
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	_audio.start_club_audio()
 	post_hint("Follow the floor stripe around the corners · mouse or J/R to look", 6.0)
+
+
+func connect_touch_controls() -> void:
+	_hud.touch.looked.connect(func(drag: Vector2) -> void: _player.turn_view(-drag * PlayerRules.TOUCH_SENSITIVITY))
+	_hud.touch.walk_held.connect(func(held: bool) -> void: _player.analog_pace = held)
+	_hud.touch.gyro_button.visible = _motion.has_motion_sensor()
+	_hud.touch.gyro_pressed.connect(toggle_gyro_look)
+	var fit := func() -> void: _player.fit_view(Vector2(get_window().size))
+	get_window().size_changed.connect(fit)
+	fit.call()
+
+
+func toggle_gyro_look() -> void:
+	if _gyro_on:
+		stop_gyro_look("Gyro off · drag to look")
+		return
+	_gyro_on = true
+	_gyro_deadline = _elapsed + PlayerRules.GYRO_WAIT
+	_gyro.reset_gyro()
+	_motion.start_motion()
+	_hud.touch.gyro_button.lit = true
+	post_hint("Gyro on · tilt to look · drag to fine-tune", 4.0)
+
+
+func stop_gyro_look(message: String) -> void:
+	_gyro_on = false
+	_motion.stop_motion()
+	_hud.touch.gyro_button.lit = false
+	post_hint(message, 3.0)
+
+
+func step_gyro_look() -> void:
+	if not _gyro_on:
+		return
+	var angles := _motion.read_orientation()
+	if angles.size() == 3:
+		_gyro_deadline = INF
+		_player.turn_view(_gyro.step_gyro(angles[0], angles[1], angles[2]))
+	elif _motion.was_denied():
+		stop_gyro_look("Motion access was denied · drag to look")
+	elif _elapsed > _gyro_deadline:
+		# iOS shows a permission dialog first, so keep listening: readings may still arrive.
+		_gyro_deadline = INF
+		post_hint("Waiting for the motion sensor · drag to look", 4.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -87,6 +140,7 @@ func _physics_process(dt: float) -> void:
 	_rhythm.decay_energy(_elapsed, dt)
 	_drink.sober_over_time(dt)
 	var toilet_tilt := _bathroom.active_kind == "toilet"
+	step_gyro_look()
 	_player.step_player(dt, frame.beat, _drink.tipsiness, toilet_tilt, _gentle_mode)
 
 	var bath_step := step_smoking_and_bathroom()

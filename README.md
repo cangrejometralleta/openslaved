@@ -35,6 +35,15 @@ The default soundtrack is a synthesized **135 BPM `F#` distorted acid** engine (
 | L | Toggle gentle lighting |
 | H | Toggle HUD chrome |
 
+On phones and tablets, on-screen controls replace the keyboard:
+
+| Touch | Action |
+| --- | --- |
+| Joystick (bottom left) | Walk; push further to run |
+| Drag anywhere else | Look around |
+| Dance, Interact, Beat, Drink, Sit, Lights | Same as B, E, Space, Q, X and L |
+| Gyro look | Look around by moving the phone (shown when a motion sensor is available) |
+
 ## Run locally
 
 Serve the exported Godot Web build from the repository root:
@@ -70,6 +79,7 @@ node tests/entry.cjs
 
 - `index.html`, `index.js`, `index.pck`, `index.wasm` — exported Godot 4.8 Web build served by GitHub Pages.
 - `audio.js`, `tab-audio.js`, `audio-bridge.js` — runtime Web Audio synth, tab capture, and clock-locked video bridge for the Web export.
+- `motion-bridge.js` — phone motion sensor bridge for gyro look.
 - `godot/` — Godot 4.8 source project (`constants/`, `core/`, `providers/`, `scenes/`, `shaders/`, `tests/`, `web/`).
 - `docs/visual-design.md` — risograph strobe art direction and shader architecture.
 - `docs/audio-design.md` — spectral analysis and dynamic acid synth specification.

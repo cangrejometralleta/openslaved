@@ -6,9 +6,14 @@
   <title>OpenSlaved (Godot Web)</title>
   <style>
     html, body { margin: 0; height: 100%; background: #08080e; color: #f4efbf; font-family: monospace; overflow: hidden; }
-    #canvas { display: block; width: 100vw; height: 100vh; }
+    #canvas { display: block; width: 100vw; height: 100vh; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     #sound-bar { position: fixed; left: 16px; bottom: 14px; z-index: 9; display: flex; gap: 10px; align-items: center; background: #111d; padding: 6px 10px; font-size: 12px; }
     #sound-bar button { background: #222; color: #f4efbf; border: 1px solid #444; padding: 4px 8px; cursor: pointer; }
+    @media (pointer: coarse) {
+      /* The joystick and buttons own the bottom of the screen on phones. */
+      #sound-bar { left: 14px; top: 96px; bottom: auto; padding: 4px; }
+      #sound-bar label, #sound-status { display: none; }
+    }
   </style>
   <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
@@ -24,9 +29,16 @@
   <script src="audio.js"></script>
   <script src="tab-audio.js"></script>
   <script src="audio-bridge.js"></script>
+  <script src="motion-bridge.js"></script>
+  <script>
+    // Phones cannot share a tab, so the music source panel would only cover the buttons.
+    if (matchMedia('(pointer: coarse)').matches && !navigator.mediaDevices?.getDisplayMedia) {
+      document.querySelector('.tab-audio-controls').hidden = true;
+    }
+  </script>
   <script src="index.js"></script>
   <script>
-    const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":116260,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});
+    const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":129876,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});
     engine.startGame({ canvas: document.getElementById('canvas') });
   </script>
 </body>

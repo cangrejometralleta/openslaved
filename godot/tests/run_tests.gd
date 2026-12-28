@@ -15,6 +15,8 @@ func _init() -> void:
 	test_strobe_flash_stays_off_in_gentle_mode()
 	test_smoke_shares_six_drags_and_stubs_at_door()
 	test_bathroom_auto_starts_and_recovers_after_duration()
+	test_gyro_calibrates_then_follows_the_phone()
+	test_touch_hints_name_buttons_instead_of_keys()
 
 	if failures > 0:
 		printerr("FAILED: %d assertion(s) failed." % failures)
@@ -123,3 +125,23 @@ func test_bathroom_auto_starts_and_recovers_after_duration() -> void:
 	assert_close(float(done["recovery"]), 0.30, 0.001, "water recovers 0.30 tipsiness")
 	assert_equal(bath.step_bathroom(sink, false, 5.0)["event"], "idle", "does not repeat until leaving")
 
+
+func test_gyro_calibrates_then_follows_the_phone() -> void:
+	var upright := GyroLook.read_view_angles(0.0, 90.0, 0.0)
+	assert_close(upright.x, 0.0, 0.001, "upright phone faces forward")
+	assert_close(upright.y, 0.0, 0.001, "upright phone looks level")
+	assert_close(GyroLook.read_view_angles(0.0, 120.0, 0.0).y, deg_to_rad(30.0), 0.001, "tilting back looks up")
+
+	var gyro := GyroLook.new()
+	assert_equal(gyro.step_gyro(350.0, 90.0, 0.0), Vector2.ZERO, "first reading only calibrates")
+	var turn := gyro.step_gyro(10.0, 90.0, 0.0)
+	assert_close(turn.x, deg_to_rad(20.0), 0.001, "turning left across north turns the view left")
+	assert_close(turn.y, 0.0, 0.001, "turning keeps the pitch")
+	# Landscape: the phone rests on its side, so gamma carries the tilt.
+	assert_close(GyroLook.read_view_angles(0.0, 0.0, -90.0).y, 0.0, 0.001, "landscape phone looks level")
+
+
+func test_touch_hints_name_buttons_instead_of_keys() -> void:
+	assert_equal(TouchHints.translate_hint("Empty stool · X: sit · E / click: order a drink"), "Empty stool · Sit: sit · Interact: order a drink", "keys become button names")
+	assert_equal(TouchHints.translate_hint("E / click / B: dance together · Space: tap beat"), "Interact / Dance: dance together · Beat: tap beat", "combined keys become button names")
+	assert_equal(TouchHints.translate_hint("Action cancelled."), "Action cancelled.", "plain messages stay the same")

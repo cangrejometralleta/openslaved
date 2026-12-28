@@ -8,6 +8,10 @@ const WALK_SPEED := 3.1
 const RUN_SPEED := 5.6
 const KEY_TURN_RATE := 1.6
 const MOUSE_SENSITIVITY := 0.0024
+const LANDSCAPE_FOV := 72.0
+const PORTRAIT_FOV := 95.0
+const TOUCH_SENSITIVITY := 0.005
+const GYRO_WAIT := 2.5
 const MAX_PITCH := 1.2
 
 const STAND_EYE_HEIGHT := 1.64

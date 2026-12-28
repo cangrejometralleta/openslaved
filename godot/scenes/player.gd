@@ -12,6 +12,7 @@ var active := false
 var dancing := false
 var seated_at_bar := false
 var is_moving := false
+var analog_pace := false # The touch joystick scales the pace by how far it is pushed.
 var _pitch := 0.0
 var _elapsed := 0.0
 
@@ -25,6 +26,11 @@ func reset_player() -> void:
 	seated_at_bar = false
 	is_moving = false
 	_elapsed = 0.0
+
+
+# Portrait phones crop the sides, so they get a taller view to keep the room readable.
+func fit_view(view_size: Vector2) -> void:
+	_camera.fov = PlayerRules.PORTRAIT_FOV if view_size.x < view_size.y else PlayerRules.LANDSCAPE_FOV
 
 
 func read_forward_flat() -> Vector3:
@@ -52,16 +58,21 @@ func leave_bar_seat() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not active:
+	# Touches also arrive as emulated mouse events; TouchControls handles those.
+	if not active or event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.relative.x * PlayerRules.MOUSE_SENSITIVITY)
-		_pitch = clampf(_pitch - event.relative.y * PlayerRules.MOUSE_SENSITIVITY, -PlayerRules.MAX_PITCH, PlayerRules.MAX_PITCH)
+		turn_view(-event.relative * PlayerRules.MOUSE_SENSITIVITY)
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 			interact_clicked.emit()
 		else:
 			Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func turn_view(turn: Vector2) -> void:
+	rotate_y(turn.x)
+	_pitch = clampf(_pitch + turn.y, -PlayerRules.MAX_PITCH, PlayerRules.MAX_PITCH)
 
 
 func step_player(dt: float, beat_count: float, tipsiness: float, toilet_tilt: bool, gentle_mode: bool) -> void:
@@ -90,6 +101,8 @@ func apply_walk_velocity() -> bool:
 	dancing = false
 
 	var speed := PlayerRules.RUN_SPEED if Input.is_action_pressed("sprint") else PlayerRules.WALK_SPEED
+	if analog_pace:
+		speed = PlayerRules.RUN_SPEED * axis.length()
 	var direction := (transform.basis * Vector3(axis.x, 0.0, axis.y)).normalized()
 	velocity = Vector3(direction.x * speed, 0.0, direction.z * speed)
 	move_and_slide()
