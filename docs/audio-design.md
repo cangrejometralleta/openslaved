@@ -12,7 +12,7 @@ Sampled via a 6-second Web Audio `AnalyserNode` (`fftSize = 4096`, `48 kHz`, `22
 | **Sub-Bass (`35–90 Hz`)** | `59.7%` of total energy | Massive sub-octave foundation (`+5.5 dB` shelf below `105 Hz`) |
 | **Kick / Mid-Bass (`90–280 Hz`)** | `30.4%` of total energy (`90.1%` below `280 Hz`) | Overdriven, chest-thumping industrial 909 kick |
 | **Acid Throat (`600–3200 Hz`)** | `9.0%` of total energy | Cascaded 24 dB/oct resonant ladder + `1150 Hz` peaking formant |
-| **Highs (`3200–10000 Hz`)** | `0.9%` of total energy | Steep `3350 Hz` PA cabinet rolloff — zero brittle EDM hi-hat fizz |
+| **Highs (`3200–10000 Hz`)** | `0.9%` of total energy | Steep `3350 Hz` PA cabinet rolloff on the bass, kick and crunch. The maraca and the lead skip it on purpose (section 2) |
 | **Crest Factor** | `2.80` average, collapsing to `1.97–2.18` on hits | Asymmetric diode wave-folding + brickwall master bus soft-clipping |
 
 The reference guides tempo, tone and loudness only. The notes are original to this game.
@@ -83,10 +83,11 @@ The default synthesizer is continuously driven by live club state rather than pl
    - On the dance floor (`0.0`), the PA cabinet runs wide open (`3350 Hz` post-fuzz cabinet).
    - Stepping into the entrance hall, smoking room, or restroom (`1.0`) sweeps `createRoomSound` exponentially down to **`460 Hz`** and attenuates gain by `78%`, leaving only the muffled sub-bass throb through the walls.
 2. **Rhythm Combo & Dancing Energy (`energy`: `0.0 → 1.0`)**:
-   - Tapping `Space` in time (`x1` → `x4` combo) and dancing (`B`) raises `energy`, pushing the dual-filter 303 cutoff ceiling from a dark `1050 Hz` growl up to `3450 Hz` piercing acid screams, tightening filter Q, and triggering off-beat ghost kicks and detuned dual-saw rave stabs.
+   - Tapping `Space` in time (`x1` → `x4` combo) and dancing (`B`) raises `energy`, which opens the filters of the riff (up to `3450 Hz`) and of the lead, so both sound brighter and harsher.
+   - The arrangement does not depend on it: ghost kicks and rave stabs always play on fixed bars.
 3. **Intoxication / Tipsiness Warp (`tipsiness`: `0.0 → 1.0`)**:
-   - Sipping drinks (`Q`) warps auditory perception: introduces slow pitch drift/slur on acid slides (`+45ms` glide + pitch micro-wobble), boosts wet bandpass echo feedback (`0.30 → 0.52`), and narrows the PA cabinet (`3350 Hz → 2250 Hz`) for a thick, head-swimming club haze.
-   - Drinking water or using the toilet in the restroom clears `tipsiness` and restores razor-sharp transient focus.
+   - Sipping drinks (`Q`) warps auditory perception: introduces slow pitch drift/slur on acid slides (`+42ms` glide + pitch micro-wobble), boosts wet bandpass echo feedback (`0.30 → 0.52`), makes the lead's echo last longer, and narrows the PA cabinet (`3350 Hz → 2250 Hz`) for a thick, head-swimming club haze.
+   - Drinking water or using the toilet in the restroom lowers `tipsiness` (by `0.30` and `0.55`), which brings the sharp sound back.
 4. **Social Resonance (`resonate()`)**:
    - Ordering a glass at the bar, sharing a drink with a dancer, or lighting a cigarette in the smoking room spikes resonance to `1.0` and fires a spatialized distorted `F#` acid stab.
 

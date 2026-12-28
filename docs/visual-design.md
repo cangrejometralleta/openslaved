@@ -15,20 +15,22 @@ Slave of Disco uses flat, high-contrast color blocking inspired by *Slave of God
 - **Small angular triangular heads** (`PrismMesh`) with zero facial features and spiky aura crowns.
 - **Chunky flared rectangular forearms and boots** (`BoxMesh`) with blunt flat cuffs and color-bleed fringes.
 - **Saturated color-bleed aura echoes** behind dancers that expand and shift on `pulse`.
-- **Snappy wide-stanced poses** (`snap_window = 0.13` in Strobe mode) across four archetypes: *Diagonal Slash*, *Ecstatic Reach*, *Feral Hunch*, and *Vogue Twist*.
+- **Snappy wide-stanced poses** (`snap_window = 0.12` in Strobe mode) across four archetypes: *Diagonal Slash*, *Ecstatic Reach*, *Feral Hunch*, and *Vogue Twist*.
 
 ## 3. World & Post-Process Shaders (`godot/shaders/`)
 
 - `floor_ripples.gdshader` — bold square floor tile grid (`ink` / crimson lines over cream, acid-yellow, and electric-cyan tiles).
 - `ceiling_dots.gdshader` — perforated circular dot-matrix light banks across the ceiling.
 - `wall_rings.gdshader` — diagonal multi-color scanlines and geometric strobe wedges on the side walls.
+- `world_projection.gdshader` — moving color slabs and stripes over the walls and fixtures of the club, bent by the melody.
+- `dancer_poster.gdshader` — flat three-color shading for the dancers, by facet.
 - `club_screen.gdshader` — amber-framed dance-floor screen (`7.68m × 4.32m`) and unframed restroom screen (`3.84m × 2.16m`). Both show shared video, or the idle eye over swirling liquid op-art ribbons when there is none (see section 4).
 - `light_beam.gdshader` — six translucent spotlight cones turning slowly from a ceiling hub over the dance floor, alternating the chord's `bleed` and `pop` colors. They add light only (never black), fade out before the tip, are cut where they would cross in front of the projection screen, and are hidden in Gentle Mode.
 - `strobe_pass.gdshader` — full-screen 4-ink risograph quantizer, horizontal RGB chromatic separation (`8–24px`), row-slice scanline glitch jitter, and tipsiness blur. It never touches the projection screens (see section 4). It draws no shapes of its own: anything locked to the view instead of the room causes motion sickness.
 
 ## 4. Projection Screens & Idle States
 
-An empty screen is still part of the club, never a loading state or an error. It layers one still, minimal drawing over the moving color of the room.
+An empty screen is still part of the club, never a loading state or an error. It layers one minimal drawing, almost always still, over the moving color of the room.
 
 | State | When | What the screens show |
 | --- | --- | --- |
@@ -61,7 +63,7 @@ Proportions are constants at the top of `club_screen.gdshader`, in drawing units
 1. Use one recognizable subject, readable from the far end of the dance floor.
 2. Draw it with a single line weight and at most two small filled shapes.
 3. Draw it in `Palette.SCREEN_INK` over the ribbons; do not add a new hue.
-4. Keep the drawing still. Leave movement to the ribbons behind it.
+4. Keep the drawing still and leave movement to the ribbons behind it. The eye's blink is the only exception: it is rare, brief and never follows the music, so it surprises without distracting.
 5. Put instructions in the HUD, not on the surface.
 6. Check it in Gentle Mode and under all four strobe chords.
 

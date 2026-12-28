@@ -16,7 +16,7 @@ Explore a 3D club with a dance floor, bar, DJ booth, restroom, and a smoking roo
 
 The club can move to three kinds of music:
 
-- **Built-in soundtrack:** the default, a synthesized **135 BPM `F#` distorted acid** engine (`src/audio.js`) modeled after *Slave of God*'s sub-heavy club profile and coupled dynamically to room distance, dancing energy, and intoxication (see [docs/audio-design.md](docs/audio-design.md) and [docs/visual-design.md](docs/visual-design.md)).
+- **Built-in soundtrack:** the default, a synthesized **135 BPM `F#` distorted acid** engine (`src/audio.js`) with an original bass riff, a maraca and a dirty, echoing lead. Its heavy sub-bass is inspired by *Slave of God*, and it is coupled dynamically to room distance, dancing energy, and intoxication (see [docs/audio-design.md](docs/audio-design.md) and [docs/visual-design.md](docs/visual-design.md)).
 - **Another browser tab (computer):** press **Music source · M** to share its audio and video. The club follows the detected rhythm and shows the video, delayed by 2 seconds to stay in sync, on the dance floor and restroom screens.
 - **The room around you (phone or tablet):** tap **Use microphone** and the club follows the music playing nearby. It works best with loud music and a clear beat, and takes a few seconds to find the tempo.
 
@@ -101,8 +101,10 @@ node tests/beat-listener.cjs
 - `motion-bridge.js` — phone motion sensor bridge for gyro look.
 - `mic-audio.js`, `beat-listener.js` — phone microphone source and its beat detector.
 - `godot/` — Godot 4.8 source project (`constants/`, `core/`, `providers/`, `scenes/`, `shaders/`, `tests/`, `web/`).
+- `docs/game-design.md` — the experience, the rooms, the rules and the safety limits.
 - `docs/visual-design.md` — risograph strobe art direction and shader architecture.
 - `docs/audio-design.md` — spectral analysis and dynamic acid synth specification.
+- `docs/release.md`, `docs/itch-page.md` — how to publish on GitHub Pages and itch.io, and the itch.io page texts.
 - `src/audio.js`, `src/tab-audio.js` — canonical audio synth and tab-capture modules copied into the Web export by `godot/build.sh`.
 - `legacy/index.html`, `src/engine.js`, `src/style.css`, `vendor/` — legacy Three.js web version.
 - `scripts/dev-server.cjs` — local static server with `.wasm` MIME support and live reload.
@@ -113,6 +115,8 @@ GitHub Pages publishes the site from the root of `main` when changes are pushed.
 ## Credits and licensing
 
 The original **Slave of God** is by **increpare**. Visit its [official page](https://www.increpare.com/game/slave-of-god.html) for the original game and source code.
+
+The look and sound of Slave of Disco were inspired by videos of that game; no code or assets were taken from it. Generative AI was used to help create the code, visuals, sound and texts.
 
 Copyright (C) 2026 Cangrejo Metralleta. This project is free software under the [GNU General Public License](LICENSE), version 3 or any later version. You may use, change and share it, as long as you share your versions under the same terms. It comes with no warranty.
 
