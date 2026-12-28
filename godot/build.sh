@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 GODOT_DIR="$ROOT_DIR/godot"
-OUT_DIR="$ROOT_DIR/dist/godot-web"
+OUT_DIR="$ROOT_DIR"
 GODOT_BIN="${GODOT_BIN:-}"
 
 check_godot_binary() {

@@ -2,8 +2,8 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OUT_DIR="$ROOT_DIR/dist/godot-web"
-PORT="${PORT:-4174}"
+OUT_DIR="$ROOT_DIR"
+PORT="${PORT:-4173}"
 
 check_web_export() {
   if [ ! -f "$OUT_DIR/index.html" ]; then

@@ -4,13 +4,15 @@ An open, browser-based implementation inspired by **[Slave of God](https://www.i
 
 OpenSlaved explores the feeling of losing yourself in a nightclub: movement, music, flashing lights, and encounters with strangers. Its aim is to reinterpret that experience in a publicly available web project that people can inspect and develop further. This is an independent reinterpretation, not an official release or a direct port of the original game's Unity source.
 
+The **Godot 4.8 Web (WebGL 2.0)** build is the default version served from the repository root and GitHub Pages. The original Three.js version is preserved at `legacy/index.html`.
+
 **[Play in your browser](https://cangrejometralleta.github.io/openslaved/)**
 
 ## The experience
 
-Explore a 3D club with a dance floor, bar, DJ booth, bathroom, and a smoking room where someone on the bench will share a cigarette. Move among faceless polygonal figures, dance, order drinks, and interact with the people around you. Angular dance poses and rhythmic lighting give the room its pulse.
+Explore a 3D club with a dance floor, bar, DJ booth, restroom, and a smoking room where someone on the bench will share a cigarette. Move among low-poly angular dancers under unified risograph strobe chords, dance, order drinks, share them with the crowd, and interact with the room.
 
-The game includes synthesized music and an optional browser-tab audio source. Use **Music source** to share audio from another tab; the club responds to the detected rhythm. Availability depends on your browser's tab-sharing support.
+The default soundtrack is a synthesized **135 BPM `F#` distorted acid** engine (`src/audio.js`) modeled after *Slave of God*'s sub-heavy club profile and coupled dynamically to room distance, dancing energy, and intoxication (see [docs/audio-design.md](docs/audio-design.md) and [docs/visual-design.md](docs/visual-design.md)). Use **Music source · M** to share audio and video from another browser tab; the club reacts to the detected rhythm and projects the 2-second delayed video onto the DJ and restroom screens.
 
 **Flashing lights:** the strobe mode contains intense flashes. Choose gentle mode at entry or press **L** to disable them during play.
 
@@ -25,17 +27,17 @@ The game includes synthesized music and an optional browser-tab audio source. Us
 | Esc | Release the mouse |
 | Space | Tap the rhythm |
 | B | Toggle dancing |
-| E / click | Interact (in the smoking room: share a smoke, take a drag) |
+| E / click | Interact (bar, crowd, smoking room, restroom) |
 | Q | Sip your drink |
 | X | Sit at the bar or stand up |
 | M | Select or stop a shared music source |
+| V | Toggle YouTube UI crop on the projection screen |
 | L | Toggle gentle lighting |
-| Touch joystick | Move; push further to walk faster |
-| Touch drag / Gyro look | Look around; Gyro look tilts the view with your phone and drag fine-tunes it |
+| H | Toggle HUD chrome |
 
 ## Run locally
 
-Install Node.js, clone the repository, and start the development server:
+Serve the exported Godot Web build from the repository root:
 
 ```sh
 git clone https://github.com/cangrejometralleta/openslaved.git
@@ -43,33 +45,38 @@ cd openslaved
 npm run dev
 ```
 
-Open **http://127.0.0.1:4173**. Saved file changes reload the page automatically. No dependency installation or build step is required; Three.js is bundled in `vendor/`.
+Open **http://127.0.0.1:4173**. You can also serve it with Python via `godot/run.sh` (or `godot\run.cmd` on Windows).
 
-## Project structure
+To run the headless Godot core tests and rebuild the Web export at the repository root (requires **Godot 4.8+** and Web export templates):
 
-- `index.html` — entry page and interface.
-- `src/engine.js` — club geometry, characters, movement, interactions, and lighting.
-- `src/audio.js` — synthesized music.
-- `src/tab-audio.js` — shared tab media and rhythm analysis.
-- `src/style.css` — interface styling.
-- `scripts/dev-server.cjs` — local server with automatic reload.
-- `scripts/export.py` — export to a standalone HTML file.
-- `tests/` — movement, collision, character, and entry checks.
+```sh
+godot/build.sh
+```
 
-Run the existing checks with:
+On Windows:
+
+```sh
+godot\build.cmd
+```
+
+To run the legacy Three.js checks:
 
 ```sh
 node tests/collisions.cjs
 node tests/entry.cjs
 ```
 
-To create a standalone HTML export with Python 3:
+## Project structure
 
-```sh
-python3 scripts/export.py
-```
-
-The output is `dist/openslaved.html`. Shared tab media still depends on browser permissions and secure-context support.
+- `index.html`, `index.js`, `index.pck`, `index.wasm` — exported Godot 4.8 Web build served by GitHub Pages.
+- `audio.js`, `tab-audio.js`, `audio-bridge.js` — runtime Web Audio synth, tab capture, and clock-locked video bridge for the Web export.
+- `godot/` — Godot 4.8 source project (`constants/`, `core/`, `providers/`, `scenes/`, `shaders/`, `tests/`, `web/`).
+- `docs/visual-design.md` — risograph strobe art direction and shader architecture.
+- `docs/audio-design.md` — spectral analysis and dynamic acid synth specification.
+- `src/audio.js`, `src/tab-audio.js` — canonical audio synth and tab-capture modules copied into the Web export by `godot/build.sh`.
+- `legacy/index.html`, `src/engine.js`, `src/style.css`, `vendor/` — legacy Three.js web version.
+- `scripts/dev-server.cjs` — local static server with `.wasm` MIME support and live reload.
+- `tests/` — legacy Three.js movement, collision, character, and entry checks.
 
 GitHub Pages publishes the site from the root of `main` when changes are pushed.
 
@@ -77,6 +84,6 @@ GitHub Pages publishes the site from the root of `main` when changes are pushed.
 
 The original **Slave of God** is by **increpare**. Visit its [official page](https://www.increpare.com/game/slave-of-god.html) for the original game and source code.
 
-OpenSlaved uses **Three.js**, distributed under the [MIT license](vendor/THREE-LICENSE.txt).
+The legacy Three.js version uses **Three.js**, distributed under the [MIT license](vendor/THREE-LICENSE.txt).
 
 OpenSlaved's source is publicly available. A project-wide license has not yet been specified; the bundled Three.js license applies to that dependency.

@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const port = Number(process.env.PORT || process.argv[2] || 4173);
-const ignored = new Set(['.git', 'node_modules']);
+const ignored = new Set(['.git', 'node_modules', '.godot', 'dist']);
 const types = {
   '.css': 'text/css; charset=utf-8',
   '.html': 'text/html; charset=utf-8',
@@ -15,6 +15,7 @@ const types = {
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
+  '.wasm': 'application/wasm',
 };
 const clients = new Set();
 let previous = snapshot();
