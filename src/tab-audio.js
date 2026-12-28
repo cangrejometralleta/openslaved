@@ -160,6 +160,7 @@ function openMusicSource(){
   capture();
 }
 window.openClubMusicSource=openMusicSource;
+window.readMelodicContour=melodicContour;
 button.addEventListener('click',openMusicSource);
 window.addEventListener('pagehide',()=>release(false));
 })();

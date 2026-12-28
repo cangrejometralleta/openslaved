@@ -65,3 +65,17 @@ The default synthesizer is continuously driven by live club state rather than pl
    - Drinking water or using the toilet in the restroom clears `tipsiness` and restores razor-sharp transient focus.
 4. **Social Resonance (`resonate()`)**:
    - Ordering a glass at the bar, sharing a drink with a dancer, or lighting a cigarette in the smoking room spikes resonance to `1.0` and fires a spatialized distorted `F#` acid stab.
+
+---
+
+## 4. Microphone Source (`mic-audio.js` -> `beat-listener.js`)
+
+Phones cannot share a browser tab, so they can follow the music in the room:
+
+- **The synth stops** while the microphone is open; otherwise the club would follow its own speaker.
+- **Relative levels only.** Four bands (50 Hz to 9 kHz) are compared with their own recent quietest and loudest moments, so room volume and weak phone bass matter less.
+- **Tempo** (`75`–`170` BPM) is the interval that repeats over four beats and has a loud hit under every beat. It must be found twice in a row, about five seconds after listening starts. Very fast or slow music may be followed at half or double tempo.
+- **The beat never jumps back.** Corrections only stretch or shorten the current beat.
+- **No clear beat** (speech, noise, silence): the lights keep the last steady tempo, and tapping Beat answers "Listening for the beat...".
+- **No delay.** The two-second buffer used for shared tabs only exists to match their video.
+- **Privacy:** nothing is recorded, played back or sent. The microphone closes when the page is hidden.

@@ -75,5 +75,6 @@ Proportions are constants at the top of `club_screen.gdshader`, in drawing units
 - One look for every control: `CLUB_BLACK` fill, a 1 px `ACCENT_MINT` outline and `ACCENT_CREAM` text. A pressed or active control turns solid mint.
 - Joystick at the bottom left, buttons at the bottom right with the most used ones closest to the thumb. The center stays clear.
 - Sizes are CSS pixels, so buttons (`72 × 52`) keep the same size on every phone.
+- The sound and microphone buttons sit under the hint, away from both thumbs.
 - Hints move to the top and name buttons instead of keys. Add new key names to `touch_hints.gd`.
 - Portrait widens the view to `95°` vertically so the room still reads on a narrow screen.

@@ -43,6 +43,9 @@ On phones and tablets, on-screen controls replace the keyboard:
 | Drag anywhere else | Look around |
 | Dance, Interact, Beat, Drink, Sit, Lights | Same as B, E, Space, Q, X and L |
 | Gyro look | Look around by moving the phone (shown when a motion sensor is available) |
+| Use microphone | Silence the club music and follow the music playing around you |
+
+The microphone sound is only analyzed on the phone. It is never recorded or sent, and the microphone turns off when you leave the page.
 
 ## Run locally
 
@@ -75,18 +78,25 @@ node tests/collisions.cjs
 node tests/entry.cjs
 ```
 
+To check the microphone beat detector against simulated music, speech and noise:
+
+```sh
+node tests/beat-listener.cjs
+```
+
 ## Project structure
 
 - `index.html`, `index.js`, `index.pck`, `index.wasm` — exported Godot 4.8 Web build served by GitHub Pages.
 - `audio.js`, `tab-audio.js`, `audio-bridge.js` — runtime Web Audio synth, tab capture, and clock-locked video bridge for the Web export.
 - `motion-bridge.js` — phone motion sensor bridge for gyro look.
+- `mic-audio.js`, `beat-listener.js` — phone microphone source and its beat detector.
 - `godot/` — Godot 4.8 source project (`constants/`, `core/`, `providers/`, `scenes/`, `shaders/`, `tests/`, `web/`).
 - `docs/visual-design.md` — risograph strobe art direction and shader architecture.
 - `docs/audio-design.md` — spectral analysis and dynamic acid synth specification.
 - `src/audio.js`, `src/tab-audio.js` — canonical audio synth and tab-capture modules copied into the Web export by `godot/build.sh`.
 - `legacy/index.html`, `src/engine.js`, `src/style.css`, `vendor/` — legacy Three.js web version.
 - `scripts/dev-server.cjs` — local static server with `.wasm` MIME support and live reload.
-- `tests/` — legacy Three.js movement, collision, character, and entry checks.
+- `tests/` — microphone beat detector checks, plus legacy Three.js movement, collision, character, and entry checks.
 
 GitHub Pages publishes the site from the root of `main` when changes are pushed.
 
