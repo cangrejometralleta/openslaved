@@ -112,6 +112,9 @@ GitHub Pages publishes the site from the root of `main` when changes are pushed.
 
 The original **Slave of God** is by **increpare**. Visit its [official page](https://www.increpare.com/game/slave-of-god.html) for the original game and source code.
 
-The legacy Three.js version uses **Three.js**, distributed under the [MIT license](vendor/THREE-LICENSE.txt).
+Copyright (C) 2026 Cangrejo Metralleta. This project is free software under the [GNU General Public License](LICENSE), version 3 or any later version. You may use, change and share it, as long as you share your versions under the same terms. It comes with no warranty.
 
-OpenSlaved's source is publicly available. A project-wide license has not yet been specified; the bundled Three.js license applies to that dependency.
+Bundled third-party software keeps its own license:
+
+- **Godot Engine**, in the Web build: [MIT](vendor/GODOT-LICENSE.txt). Its own components are listed at [godotengine.org/license](https://godotengine.org/license).
+- **Three.js**, in the legacy version: [MIT](vendor/THREE-LICENSE.txt).
