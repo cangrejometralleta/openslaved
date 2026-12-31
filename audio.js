@@ -61,19 +61,25 @@ function createScore({ player, signals, isPlaying }) {
     [27, 24, 22, 19, 20, 19, 15, 12],
   ];
 
-  // Lead phrases, two octaves above the riff: 36=F#4, 37=G4, 39=A4, 43=C#5, 46=E5, 48=F#5.
+  // Original screaming fuzz lead in F# (semitones from F#1 = 46.25 Hz):
+  // 34=E4, 36=F#4, 37=G4, 39=A4, 42=C5 (tritone), 43=C#5, 45=D#5, 46=E5, 48=F#5, 49=G5.
+  const LEAD_SCALE = [34, 36, 37, 39, 42, 43, 45, 46, 48, 49];
+  const LEAD_NEIGHBORS = [-2, -1, 1, 2, 3, -5];
   const LEAD_PHRASES = [
-    [43, _, _, 46, _, _, 43, _, 39, _, _, 43, _, _, 37, _],
-    [36, _, _, 39, _, _, 43, _, 46, _, 43, _, 39, _, _, _],
-    [48, _, _, 46, _, _, 43, _, 46, _, _, 43, _, 39, _, _],
-    [37, _, 39, _, _, 36, _, _, _, _, 43, _, 46, _, 48, _],
+    [43, _, _, _, 42, _, 36, _, 43, _, 46, _, _, 45, 42, _],
+    [48, _, _, 46, _, 43, _, _, 45, _, _, 42, _, 39, 37, _],
+    [36, _, 42, _, _, 43, _, 34, _, 45, _, _, 46, _, 43, _],
+    [45, _, 46, _, _, 48, _, _, 43, _, 42, _, 39, _, 36, _],
   ];
-  const LEAD_ORDER = [0, 1, 0, 3, 2, 1, 2, 3]; // One phrase per bar.
-  const LEAD_LEVEL = 0.5;
-  const LEAD_DRIVE = 75;
-  const LEAD_CRUSH_STEPS = 2; // Fewer steps sound more broken.
-  const LEAD_RING_HZ = 131; // Off the scale on purpose: its sidebands clash with the melody.
-  const TOP_LEVEL = 0.4;
+  const LEAD_ORDER = [0, 0, 1, 2, 0, 3, 1, 3]; // One phrase per bar before intermittent mutations.
+  const LEAD_LEVEL = 0.54;
+  const LEAD_PRE_DRIVE = 26;
+  const LEAD_POST_DRIVE = 7.5;
+  const LEAD_LOW_CUT_HZ = 265;
+  const LEAD_THROAT_HZ = 1180;
+  const LEAD_BITE_HZ = 2150;
+  const LEAD_CABINET_HZ = 4650;
+  const TOP_LEVEL = 0.44;
   const TOP_ECHO_FEEDBACK = 0.16; // The echo's distortion amplifies quiet sound about 4 times: at 0.25 it never dies out.
 
   // Loudness of each maraca stroke in a bar, strongest between the kicks.
@@ -89,6 +95,8 @@ function createScore({ player, signals, isPlaying }) {
   let mix;
   let topMix; // Maraca and lead: joins after the limiter, or the bass would squash them.
   let leadInput;
+  let leadPreFilter;
+  let leadCabinet;
   let topSend; // Feeds the spectral cloud and the echo.
   let topWet;
   let topEchoFeedback = [];
@@ -126,6 +134,12 @@ function createScore({ player, signals, isPlaying }) {
   let slides = [];
   let gritColor = 1.0;
   let swing = 0.04;
+  let leadPhrase = LEAD_PHRASES[0].slice();
+  let leadHolds = new Array(16).fill(2);
+  let leadSlides = new Array(16).fill(false);
+  let leadRubs = new Array(16).fill(0);
+  let leadDetune = 1.011;
+  let previousLeadPitch = 0;
 
   const visualNotes = [];
   let visualNote = null;
@@ -250,15 +264,20 @@ function createScore({ player, signals, isPlaying }) {
     updateMasterGain();
   }
 
-  // Staircase curve, like audio with very few bits. Without oversampling, so its aliasing adds to the dirt.
-  function makeCrushCurve(steps) {
+  // Asymmetric diode + wavefold curve rich in even (2x) and odd (3x) screaming harmonics, zero at silence.
+  function makeLeadFuzzCurve(driveAmount) {
     const shaper = context.createWaveShaper();
     const curve = new Float32Array(4096);
     for (let i = 0; i < curve.length; i++) {
       const x = (i * 2) / (curve.length - 1) - 1;
-      curve[i] = Math.round(x * steps) / steps;
+      const driven = x * driveAmount;
+      const folded = driven >= 0
+        ? Math.tanh(driven * 1.25) + 0.18 * Math.sin(Math.min(Math.PI, driven * 0.85))
+        : 0.66 * Math.tanh(driven * 0.72);
+      curve[i] = Math.max(-0.94, Math.min(0.94, folded * 0.88));
     }
     shaper.curve = curve;
+    shaper.oversample = '4x';
     return shaper;
   }
 
@@ -318,38 +337,49 @@ function createScore({ player, signals, isPlaying }) {
     topWet = context.createGain();
     topWet.connect(topMix);
 
-    // Lead: fuzz, ring modulation, bit crush and fuzz again, with the mud below the melody removed.
+    // Lead: resonant throat drive into dual asymmetric diode fuzz, mid formants (1.18 & 2.15 kHz), and 4.65 kHz cabinet.
     leadInput = context.createGain();
-    const fuzz = makeAcidFuzzCurve(LEAD_DRIVE);
+    leadPreFilter = context.createBiquadFilter();
+    leadPreFilter.type = 'peaking';
+    leadPreFilter.frequency.value = LEAD_THROAT_HZ;
+    leadPreFilter.Q.value = 2.1;
+    leadPreFilter.gain.value = 6.5;
+
+    const firstFuzz = makeLeadFuzzCurve(LEAD_PRE_DRIVE);
     const cleanLow = context.createBiquadFilter();
     cleanLow.type = 'highpass';
-    cleanLow.frequency.value = 320;
-    const bite = context.createBiquadFilter();
-    bite.type = 'peaking';
-    bite.frequency.value = 2400;
-    bite.Q.value = 1.4;
-    bite.gain.value = 16;
+    cleanLow.frequency.value = LEAD_LOW_CUT_HZ;
+    cleanLow.Q.value = 0.8;
+
+    const secondFuzz = makeLeadFuzzCurve(LEAD_POST_DRIVE);
+    const throatFormant = context.createBiquadFilter();
+    throatFormant.type = 'peaking';
+    throatFormant.frequency.value = LEAD_THROAT_HZ;
+    throatFormant.Q.value = 1.55;
+    throatFormant.gain.value = 7.5;
+
+    const biteFormant = context.createBiquadFilter();
+    biteFormant.type = 'peaking';
+    biteFormant.frequency.value = LEAD_BITE_HZ;
+    biteFormant.Q.value = 1.35;
+    biteFormant.gain.value = 4.5;
+
+    leadCabinet = context.createBiquadFilter();
+    leadCabinet.type = 'lowpass';
+    leadCabinet.frequency.value = LEAD_CABINET_HZ;
+    leadCabinet.Q.value = 0.9;
+
     const leadDry = context.createGain();
-    leadDry.gain.value = 0.42;
-    const ring = context.createGain();
-    ring.gain.value = 0.55;
-    const ringTone = context.createOscillator();
-    const ringDepth = context.createGain();
-    ringTone.type = 'square';
-    ringTone.frequency.value = LEAD_RING_HZ;
-    ringDepth.gain.value = 0.45;
-    ringTone.connect(ringDepth);
-    ringDepth.connect(ring.gain);
-    ringTone.start();
-    const crush = makeCrushCurve(LEAD_CRUSH_STEPS);
-    const secondFuzz = makeAcidFuzzCurve(16);
-    leadInput.connect(fuzz);
-    fuzz.connect(ring);
-    ring.connect(crush);
-    crush.connect(secondFuzz);
-    secondFuzz.connect(cleanLow);
-    cleanLow.connect(bite);
-    bite.connect(leadDry);
+    leadDry.gain.value = 0.48;
+
+    leadInput.connect(leadPreFilter);
+    leadPreFilter.connect(firstFuzz);
+    firstFuzz.connect(cleanLow);
+    cleanLow.connect(secondFuzz);
+    secondFuzz.connect(throatFormant);
+    throatFormant.connect(biteFormant);
+    biteFormant.connect(leadCabinet);
+    leadCabinet.connect(leadDry);
     leadDry.connect(topMix);
     leadDry.connect(topSend);
 
@@ -655,44 +685,81 @@ function createScore({ player, signals, isPlaying }) {
     };
   }
 
-  function playLead(time, note) {
+  function playLead(time, note, holdSteps, slide, rubOffset) {
     const body = context.createOscillator();
     const edge = context.createOscillator();
     const edgeGain = context.createGain();
+    const vibrato = context.createOscillator();
+    const vibratoGain = context.createGain();
     const tone = context.createBiquadFilter();
     const gain = context.createGain();
+    const extraNodes = [];
 
     const drift = 1 + Math.sin(step * 0.37) * externalTipsiness * 0.022;
     const hz = ROOT_F_SHARP_1_HZ * Math.pow(2, note / 12) * drift;
-    body.type = 'triangle';
-    edge.type = 'square';
-    body.frequency.value = hz;
-    edge.frequency.value = hz * 1.004;
-    edgeGain.gain.value = 0.35;
+    const startHz = slide && previousLeadPitch > 0 ? previousLeadPitch : hz * 0.986;
+    const glideSec = (slide && previousLeadPitch > 0 ? 0.045 : 0.016) + externalTipsiness * 0.028;
+    const sustainSec = STEP_SEC * Math.max(0.85, holdSteps * 0.92);
+    const releaseSec = sustainSec + STEP_SEC * 0.46;
+
+    body.type = 'sawtooth';
+    edge.type = 'sawtooth';
+    body.frequency.setValueAtTime(startHz, time);
+    body.frequency.exponentialRampToValueAtTime(hz, time + glideSec);
+    edge.frequency.setValueAtTime(startHz * leadDetune, time);
+    edge.frequency.exponentialRampToValueAtTime(hz * leadDetune, time + glideSec);
+    edgeGain.gain.value = 0.62;
+
+    vibrato.type = 'sine';
+    vibrato.frequency.value = 5.4 + (step % 3) * 0.45;
+    vibratoGain.gain.setValueAtTime(0.0, time);
+    vibratoGain.gain.linearRampToValueAtTime(holdSteps >= 3 ? hz * 0.011 : hz * 0.004, time + sustainSec * 0.65);
+    vibrato.connect(vibratoGain);
+    vibratoGain.connect(body.frequency);
+    vibratoGain.connect(edge.frequency);
+
+    if (rubOffset !== 0) {
+      const rub = context.createOscillator();
+      const rubGain = context.createGain();
+      rub.type = 'sawtooth';
+      rub.frequency.setValueAtTime(hz * Math.pow(2, rubOffset / 12), time);
+      rubGain.gain.value = rubOffset === 1 ? 0.16 : 0.20;
+      rub.connect(rubGain);
+      rubGain.connect(tone);
+      rub.start(time);
+      rub.stop(time + releaseSec + 0.02);
+      extraNodes.push(rub, rubGain);
+    }
+
     tone.type = 'lowpass';
-    tone.Q.value = 3;
-    tone.frequency.setValueAtTime(6000 + externalDrive * 1400, time);
-    tone.frequency.exponentialRampToValueAtTime(900, time + STEP_SEC * 2);
+    tone.Q.value = 3.6;
+    tone.frequency.setValueAtTime(2900 + externalDrive * 1500, time);
+    tone.frequency.exponentialRampToValueAtTime(1450 + externalDrive * 550, time + releaseSec);
 
     gain.gain.setValueAtTime(SILENCE, time);
-    gain.gain.linearRampToValueAtTime(LEAD_LEVEL, time + 0.004);
-    gain.gain.exponentialRampToValueAtTime(SILENCE, time + STEP_SEC * 3.3);
+    gain.gain.linearRampToValueAtTime(LEAD_LEVEL, time + 0.006);
+    gain.gain.setValueAtTime(LEAD_LEVEL * 0.88, time + sustainSec);
+    gain.gain.exponentialRampToValueAtTime(SILENCE, time + releaseSec);
 
     body.connect(tone);
     edge.connect(edgeGain);
     edgeGain.connect(tone);
     tone.connect(gain);
     gain.connect(leadInput);
-    for (const osc of [body, edge]) {
+    for (const osc of [body, edge, vibrato]) {
       osc.start(time);
-      osc.stop(time + STEP_SEC * 3.5);
+      osc.stop(time + releaseSec + 0.02);
     }
+    previousLeadPitch = hz;
     body.onended = () => {
       body.disconnect();
       edge.disconnect();
       edgeGain.disconnect();
+      vibrato.disconnect();
+      vibratoGain.disconnect();
       tone.disconnect();
       gain.disconnect();
+      extraNodes.forEach((node) => node.disconnect());
     };
   }
 
@@ -730,6 +797,59 @@ function createScore({ player, signals, isPlaying }) {
     swing = 0.02 + Math.random() * 0.06;
   }
 
+  function shiftLeadDegree(note) {
+    const idx = LEAD_SCALE.indexOf(note);
+    if (idx < 0) {
+      return LEAD_SCALE[Math.floor(Math.random() * LEAD_SCALE.length)];
+    }
+    const offset = LEAD_NEIGHBORS[Math.floor(Math.random() * LEAD_NEIGHBORS.length)];
+    const nextIdx = Math.max(0, Math.min(LEAD_SCALE.length - 1, idx + offset));
+    return LEAD_SCALE[nextIdx];
+  }
+
+  // Keeps the main hook recognizable, while intermittently mutating notes, syncopation, and fuzz bite.
+  function mutateLeadPhrase(bar, time) {
+    const wild = bar > 1 && (bar % 4 === 3 || Math.random() < 0.36);
+    const slot = wild && Math.random() < 0.45
+      ? Math.floor(Math.random() * LEAD_PHRASES.length)
+      : LEAD_ORDER[bar % LEAD_ORDER.length];
+    const next = LEAD_PHRASES[slot].slice();
+
+    if (wild) {
+      for (let i = 0; i < 16; i++) {
+        if (next[i] !== null && Math.random() < 0.42) {
+          next[i] = Math.random() < 0.14 ? null : shiftLeadDegree(next[i]);
+        } else if (next[i] === null && i % 2 === 1 && next[i - 1] !== null && Math.random() < 0.18) {
+          next[i] = shiftLeadDegree(next[i - 1]);
+        }
+      }
+    }
+
+    leadPhrase = next;
+    for (let i = 0; i < 16; i++) {
+      if (leadPhrase[i] === null) {
+        leadHolds[i] = 0;
+        leadSlides[i] = false;
+        leadRubs[i] = 0;
+        continue;
+      }
+      let span = 1;
+      while (i + span < 16 && leadPhrase[i + span] === null && span < 5) {
+        span++;
+      }
+      leadHolds[i] = wild && span > 2 && Math.random() < 0.25 ? span - 1 : span;
+      leadSlides[i] = i > 0 && Math.random() < (wild ? 0.58 : 0.38);
+      const rubRoll = Math.random();
+      leadRubs[i] = span >= 3 && rubRoll < (wild ? 0.32 : 0.14) ? (rubRoll < 0.18 ? 1 : 7) : 0;
+    }
+
+    leadDetune = 1.008 + Math.random() * 0.008;
+    if (leadPreFilter && context) {
+      const throatHz = LEAD_THROAT_HZ * (0.86 + Math.random() * 0.38);
+      leadPreFilter.frequency.setTargetAtTime(throatHz, time, 0.09);
+    }
+  }
+
   function arrangeStep(time) {
     const position = step % 16;
     const bar = Math.floor(step / 16);
@@ -738,6 +858,9 @@ function createScore({ player, signals, isPlaying }) {
 
     if (position === 0 && bar % 4 === 0) {
       mutateAcidPhrase();
+    }
+    if (position === 0) {
+      mutateLeadPhrase(bar, time);
     }
     const noteTime = time + (position % 2 ? STEP_SEC * swing : 0);
 
@@ -765,11 +888,11 @@ function createScore({ player, signals, isPlaying }) {
 
     playMaraca(noteTime, MARACA_STROKES[position], position % 2 === 0);
 
-    // The lead enters after two bars and rests for two in every sixteen.
-    const leadRests = step < 32 || bar % 16 === 12 || bar % 16 === 13;
-    const leadNote = LEAD_PHRASES[LEAD_ORDER[bar % LEAD_ORDER.length]][position];
+    // The lead enters after one bar and rests for two in every sixteen.
+    const leadRests = step < 16 || bar % 16 === 12 || bar % 16 === 13;
+    const leadNote = leadPhrase[position];
     if (!leadRests && leadNote !== null) {
-      playLead(noteTime, leadNote);
+      playLead(noteTime, leadNote, leadHolds[position], leadSlides[position], leadRubs[position]);
     }
 
     const note = phrase[position];
@@ -814,6 +937,7 @@ function createScore({ player, signals, isPlaying }) {
       mutateAcidPhrase();
       step = 0;
       previousSlide = false;
+      previousLeadPitch = 0;
       seenSignals = 0;
       resonance = 0.45;
       running = true;
@@ -880,6 +1004,10 @@ function createScore({ player, signals, isPlaying }) {
     const now = context.currentTime;
     const cabinetHz = PA_CABINET_CUTOFF_HZ - externalTipsiness * 1100;
     paCabinet.frequency.setTargetAtTime(cabinetHz, now, 0.18);
+    if (leadCabinet) {
+      const leadCabHz = LEAD_CABINET_HZ + externalDrive * 1250 - externalTipsiness * 1100;
+      leadCabinet.frequency.setTargetAtTime(Math.max(2400, leadCabHz), now, 0.18);
+    }
     echoFeedback.gain.setTargetAtTime(0.30 + externalTipsiness * 0.22, now, 0.18);
     echoWet.gain.setTargetAtTime(0.22 + externalTipsiness * 0.24, now, 0.18);
     for (const feedback of topEchoFeedback) {

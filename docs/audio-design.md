@@ -48,7 +48,7 @@ flowchart LR
     SUBSH --> BCLIP["Master Brickwall Soft-Clipper"]
     BCLIP --> PACAB["3350 Hz Concrete PA Cabinet LPF"]
     PACAB --> LIM["Brickwall Limiter"]
-    LEAD["Lead pluck"] --> LFUZZ["Fuzz + Ring Mod + Bit Crush + Fuzz + 2400 Hz Bite"]
+    LEAD["Sustained Dual-Saw Lead"] --> LFUZZ["Throat Peak + Dual Asymmetric Fuzz + 1.18/2.15 kHz Formants + 4.65 kHz Cabinet"]
     LFUZZ --> TOP["Top Limiter"]
     LFUZZ --> CLOUD["Spectral Cloud (convolution)"]
     LFUZZ --> PONG["Ping-Pong Echo (3 steps, dirty repeats)"]
@@ -67,8 +67,8 @@ flowchart LR
 Two layers keep the club from being only bass and kick:
 
 - **Maraca:** a shake on every sixteenth note, loudest between the kicks. The two directions of the shake use different noise bands (`5200 Hz` and `6600 Hz`).
-- **Lead:** a plucked melody in `F#4`-`F#5`, two octaves above the riff and using its notes (`F# G A C# E`). It is an original phrase set written for this game, not a transcription. It enters after two bars and rests for two in every sixteen.
-- **Distortion:** the lead runs through a heavy foldback fuzz, a `131 Hz` ring modulator whose sidebands clash with the scale, a 2-step bit crush and a second fuzz. It then loses everything below `320 Hz` so the bass stays clean.
+- **Lead:** an original sustained dual-saw melody in `E4`–`G5`, built on `F#` minor with flat-second (`G`) and tritone/Dorian tension (`C5`, `D#5`, `E5`) plus low `E4`/`F#4` octave drops. Most bars lock to four core hooks while intermittent wild bars mutate degrees, syncopations, portamento slides and semitone/fifth double-stop rubs. It enters after one bar and rests for two in every sixteen.
+- **Distortion:** the lead drives a wandering `~1180 Hz` throat pre-emphasis into two cascaded `4x`-oversampled asymmetric diode-foldback fuzz stages (`265 Hz` highpass between them so overlapping tails intermodulate without muddying the bass), sculpted by `1180 Hz` and `2150 Hz` formants and a `4650 Hz` speaker cabinet lowpass that opens with dancing energy and darkens with tipsiness.
 - **Spectral cloud:** the lead and the maraca accents are convolved with a 2.4 s impulse built from 30 frozen partials of the riff's notes. Only the harmonics they share ring on, as a long metallic haze, which is distorted once more.
 - **Echo:** repeats bounce between left and right every three steps, and each one is distorted again. Tipsiness makes them last longer. Cloud and echo dip on every kick.
 - **Routing:** both join after the limiter. Before it, the bass squashes them until they cannot be heard.
