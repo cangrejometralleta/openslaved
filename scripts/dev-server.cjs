@@ -5,7 +5,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
+const debugDir = path.join(root, 'dist', 'debug');
 const port = Number(process.env.PORT || process.argv[2] || 4173);
+const useDebug = process.env.RELEASE !== '1';
 const ignored = new Set(['.git', 'node_modules', '.godot', 'dist']);
 const types = {
   '.css': 'text/css; charset=utf-8',
@@ -36,6 +38,11 @@ function snapshot() {
     }
   }
   walk(root);
+  const debugPck = path.join(debugDir, 'index.pck');
+  const debugStat = fs.statSync(debugPck, { throwIfNoEntry: false });
+  if (debugStat) {
+    files.push(`dist/debug/index.pck:${debugStat.size}:${debugStat.mtimeMs}`);
+  }
   return files.sort().join('\n');
 }
 
@@ -76,6 +83,11 @@ const server = http.createServer((request, response) => {
     return;
   }
   if (pathname.endsWith('/')) filePath = path.join(filePath, 'index.html');
+  const relPath = path.relative(root, filePath);
+  if (useDebug && /^index\.(html|js|pck|wasm|png|icon\.png|apple-touch-icon\.png|audio\..*\.js)$/.test(relPath)) {
+    const candidate = path.join(debugDir, relPath);
+    if (fs.existsSync(candidate)) filePath = candidate;
+  }
 
   fs.readFile(filePath, (error, contents) => {
     if (error) {
