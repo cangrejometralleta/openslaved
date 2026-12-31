@@ -67,11 +67,12 @@ Proportions are constants at the top of `club_screen.gdshader`, in drawing units
 5. Put instructions in the HUD, not on the surface.
 6. Check it in Gentle Mode and under all four strobe chords.
 
-## 5. HUD Immersion (`hud.gd`, `club.gd`)
+## 5. HUD Immersion (`hud.gd`, `hud_heart.gd`, `shell.html`)
 
-- HUD text always sits on a `CLUB_BLACK` panel (`80%` opaque) that is only as big as the text, so it stays readable over the club lights.
-- Bottom hints auto-clear once on the dance floor unless a transient action message is active.
-- Press **H** at any time to toggle the entire HUD chrome for a pure full-bleed viewport.
+- **One visual language:** every HUD pill—room status at top-left, timer at top-right, contextual hints at top-center, rhythm heartbeat at bottom-center, and the compact audio bar (`Sound`, `Vol`, `Music · M`) at bottom-left—shares `CLUB_BLACK` (`82%` opaque), subtle `ACCENT_CREAM` borders, and `6px` rounded corners.
+- **Bottom-center heartbeat & dance hearts:** at rest, both the player's HUD heart and the floating hearts over a dance partner are solid 60-facet 3D crystal polyhedra (`HeartMesh`) shaded strictly by flat per-triangle directional lighting across a neutral white-to-charcoal-grey ramp (`#ffffff` down to `#333845`) with zero cartoon outlines (`screen_mask.gdshader` keeps the 3D polyhedra untinted by `strobe_pass` while idle). Landing a beat (`Space` / `Beat`) illuminates both polyhedra (`hit_glow`, `0.68s`) with the club background's active visual language: diagonal risograph chord slabs & scanline stripes projected across the 60 facets (`world_projection` palette `[paper, ink, grid, dancer, bleed, pop]`), sweeping `bleed`/`pop` spotlight beam wedges behind the HUD gem, left-`bleed`/right-`pop` chromatic misregistration ghosts, subtle horizontal row-slice glitch shear in Strobe Mode, and chord-lit 3D crystal shards.
+- **Top-center hints:** contextual hints center beneath the top status bar and auto-clear on the dance floor unless an interaction prompt or transient feedback message is active.
+- Press **H** at any time to toggle the entire HUD chrome (including the HTML audio bar) for a pure full-bleed viewport.
 
 ### Touch controls (`touch_controls.gd`, `touch_button.gd`)
 

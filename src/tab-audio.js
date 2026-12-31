@@ -75,18 +75,25 @@ function melodicContour(spectrum, sampleRate, fftSize) {
   return strength*(.3+.7*Math.log(frequency/180)/Math.log(2200/180));
 }
 
+const soundBar=document.getElementById('sound-bar');
 const host=document.createElement('div');
 host.className='tab-audio-controls';
-host.innerHTML='<button type="button">Music source · M</button> <span role="status">YouTube or Spotify · choose a tab and share its audio</span>';
-Object.assign(host.style,{position:'fixed',top:'68px',right:'24px',zIndex:'8',maxWidth:'min(340px,85vw)',padding:'8px',background:'#111d',fontSize:'11px'});
-document.body.append(host);
+const idleButtonText=soundBar?'Music · M':'Music source · M';
+const idleStatusText=soundBar?'':'YouTube or Spotify · choose a tab and share its audio';
+host.innerHTML=`<button type="button">${idleButtonText}</button> <span role="status">${idleStatusText}</span>`;
 const button=host.querySelector('button'),status=host.querySelector('span');
-Object.assign(button.style,{display:'block',width:'100%',padding:'12px 18px',marginBottom:'7px',background:'#b7ff36',color:'#101010',border:'1px solid #e1ffb5',fontWeight:'700',fontSize:'14px',cursor:'pointer'});
-button.title='Press M while playing to select a music tab';
+if(soundBar){
+  soundBar.append(host);
+}else{
+  Object.assign(host.style,{position:'fixed',top:'68px',right:'24px',zIndex:'8',maxWidth:'min(340px,85vw)',padding:'8px',background:'#111d',fontSize:'11px'});
+  Object.assign(button.style,{display:'block',width:'100%',padding:'12px 18px',marginBottom:'7px',background:'#b7ff36',color:'#101010',border:'1px solid #e1ffb5',fontWeight:'700',fontSize:'14px',cursor:'pointer'});
+  document.body.append(host);
+}
+button.title='Press M while playing to share audio and video from another browser tab';
 // Sites that embed the game, such as itch.io, do not let it share a tab: offer the full version instead.
 const FULL_VERSION='https://cangrejometralleta.github.io/openslaved/';
 const blockedByHost=window.self!==window.top&&!document.featurePolicy?.allowsFeature('display-capture');
-if(blockedByHost)status.textContent='Opens the full version, where you can share a tab';
+if(blockedByHost)status.textContent=soundBar?'Opens full version':'Opens the full version, where you can share a tab';
 let stream,context,source,analyser,muted,spectrum,raf,token=0,last=0,delayNode;
 const syncDelay=2,analysisQueue=[],videoQueue=[];
 let lastVideo=0,livePhase=0,livePulse=0;
@@ -102,7 +109,7 @@ function release(notify=true){
   stream=null;projection.pause();projection.srcObject=null;source?.disconnect();analyser?.disconnect();muted?.disconnect();
   context?.close().catch(()=>{});context=null;
   Object.assign(frame,{active:false,ready:false,onset:false,bpm:null,energy:0,phase:0,pulse:0,melody:0});tracker.reset();
-  button.disabled=false;button.textContent='Music source · M';
+  button.disabled=false;button.classList.remove('sharing');button.textContent=idleButtonText;
   if(notify)window.dispatchEvent(new CustomEvent('club-audio-source',{detail:{external:false}}));
 }
 function sample(now){
@@ -127,13 +134,13 @@ function sample(now){
   if(shown)pictureBrush.drawImage(shown.shot,0,0);
   while(videoQueue.length>40)videoQueue.shift();
   frame.ready=due>=0&&frame.time!==undefined;
-  status.textContent=!frame.ready?'Synchronizing audio + video · 2 seconds':frame.bpm?`Tab connected · ${frame.bpm} BPM · 2s sync`:'Tab connected · following the bass · 2s sync';
+  status.textContent=!frame.ready?(soundBar?'Syncing 2s…':'Synchronizing audio + video · 2 seconds'):frame.bpm?(soundBar?`${frame.bpm} BPM`:`Tab connected · ${frame.bpm} BPM · 2s sync`):(soundBar?'Tab live':'Tab connected · following the bass · 2s sync');
   raf=requestAnimationFrame(sample);
 }
 async function capture(){
-  if(frame.active){release();status.textContent='Internal music active';return;}
-  if(!navigator.mediaDevices?.getDisplayMedia){status.textContent='Open in Chrome/Edge on localhost or HTTPS to share tab audio.';return;}
-  const attempt=++token;button.disabled=true;status.textContent='Choose YouTube or Spotify and enable Share tab audio.';
+  if(frame.active){release();status.textContent=soundBar?'':'Internal music active';return;}
+  if(!navigator.mediaDevices?.getDisplayMedia){status.textContent=soundBar?'Use Chrome/Edge':'Open in Chrome/Edge on localhost or HTTPS to share tab audio.';return;}
+  const attempt=++token;button.disabled=true;status.textContent=soundBar?'Select tab + audio…':'Choose YouTube or Spotify and enable Share tab audio.';
   let incoming;
   try{
     incoming=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{suppressLocalAudioPlayback:true,echoCancellation:false,noiseSuppression:false,autoGainControl:false},preferCurrentTab:false,selfBrowserSurface:'exclude',systemAudio:'exclude'});
@@ -148,14 +155,14 @@ async function capture(){
     muted=context.createGain();muted.gain.value=0;
     source.connect(analyser);analyser.connect(muted);muted.connect(context.destination);
     delayNode=context.createDelay(2.5);delayNode.delayTime.value=syncDelay;source.connect(delayNode);roomSound=createRoomSound(context,context.destination);delayNode.connect(roomSound.input);
-    stream.getTracks().forEach(track=>track.addEventListener('ended',()=>{if(frame.active){release();status.textContent='Capture ended · internal music active';}}));
+    stream.getTracks().forEach(track=>track.addEventListener('ended',()=>{if(frame.active){release();status.textContent=soundBar?'':'Capture ended · internal music active';}}));
     frame.active=true;frame.ready=false;delete frame.time;last=context.currentTime;lastVideo=-1;
-    button.disabled=false;button.textContent='Stop sharing';
+    button.disabled=false;button.classList.add('sharing');button.textContent=soundBar?'Stop · M':'Stop sharing';
     window.dispatchEvent(new CustomEvent('club-audio-source',{detail:{external:true}}));
     raf=requestAnimationFrame(sample);
   }catch(error){
     incoming?.getTracks().forEach(t=>t.stop());release(false);
-    status.textContent=error.message==='no-audio'?'No audio received. Choose a tab and enable audio sharing.':error.name==='NotAllowedError'?'Capture cancelled. Try again.':'Capture failed. Choose a tab with shareable audio in Chrome/Edge.';
+    status.textContent=error.message==='no-audio'?(soundBar?'Enable tab audio':'No audio received. Choose a tab and enable audio sharing.'):error.name==='NotAllowedError'?(soundBar?'':'Capture cancelled. Try again.'):(soundBar?'Share failed':'Capture failed. Choose a tab with shareable audio in Chrome/Edge.');
   }
 }
 function openMusicSource(){

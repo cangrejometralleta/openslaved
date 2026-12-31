@@ -170,12 +170,21 @@ func add_body_collider(root: Node3D) -> void:
 	root.add_child(body)
 
 
-func update_all_guests(dt: float, elapsed: float, beat_count: float, pulse: float, player_pos: Vector3, gentle_mode: bool) -> void:
+func update_all_guests(
+	dt: float,
+	elapsed: float,
+	beat_count: float,
+	pulse: float,
+	player_pos: Vector3,
+	gentle_mode: bool,
+	partner_idx: int = -1
+) -> void:
 	_clock += dt
 	for guest: Dictionary in _guests:
 		var role: String = guest["role"]
 		if role == "dancer":
-			animate_freaky_dancer(guest, elapsed, beat_count, pulse, player_pos, gentle_mode)
+			var shared := int(guest["index"]) == partner_idx
+			animate_freaky_dancer(guest, elapsed, beat_count, pulse, player_pos, gentle_mode, shared)
 		elif role == "dj":
 			animate_dj(guest, beat_count)
 		elif role == "smoker":
@@ -188,7 +197,8 @@ func animate_freaky_dancer(
 	beat_count: float,
 	pulse: float,
 	player_pos: Vector3,
-	gentle_mode: bool
+	gentle_mode: bool,
+	shared: bool = false
 ) -> void:
 	var idx: int = guest["index"]
 	var cadence := 1.5 if gentle_mode else 2.0
@@ -204,6 +214,8 @@ func animate_freaky_dancer(
 
 	face_nearby_player(guest, player_pos)
 	apply_wide_stance(guest, p0, p1)
+	if shared:
+		guest["body"].rotation.y += sin(beat_count * TAU * 0.75) * 0.18
 	apply_archetype_arms(guest, guest["style"], p0, p1, p2)
 	apply_drink_pose(guest, elapsed)
 	pulse_hull_aura(guest, pulse, gentle_mode)

@@ -52,6 +52,7 @@ func start_club_session(gentle_mode: bool) -> void:
 	_smoke.reset_smoke_state()
 	_bathroom.reset_bathroom_state()
 	_guests.reset_guest_drinks()
+	_interactions.reset_interactions()
 	_player.reset_player()
 	_player.active = true
 	if _hud.touch == null:
@@ -112,7 +113,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("toggle_lights"):
 		toggle_light_mode()
 	elif event.is_action_pressed("toggle_hud"):
-		_hud.toggle_hud_chrome()
+		var shown := _hud.toggle_hud_chrome()
+		_audio.set_hud_visible(shown)
 	elif event.is_action_pressed("toggle_video_crop"):
 		var cropped := _effects.toggle_video_crop()
 		post_hint("Screen zoom: YouTube player crop (V to reset)" if cropped else "Screen zoom: full tab (V to crop)", 2.5)
@@ -147,8 +149,10 @@ func _physics_process(dt: float) -> void:
 	var chord := _effects.select_active_chord(frame.beat, _gentle_mode)
 	_guests.apply_risograph_chord(chord, hit_pulse)
 	var partner := _guests.find_nearest_dancer(_player.position) if _player.dancing else {}
-	_guests.update_all_guests(dt, _elapsed, frame.beat, hit_pulse, _player.position, _gentle_mode)
-	_interactions.step_visuals(dt, _elapsed, hit_pulse, bath_step, _player.position, partner)
+	var partner_idx := int(partner.get("index", -1))
+	var hit_glow := 1.0 - clampf((_elapsed - _rhythm.last_hit_time) / HeartbeatState.GLOW_DURATION, 0.0, 1.0)
+	_guests.update_all_guests(dt, _elapsed, frame.beat, hit_pulse, _player.position, _gentle_mode, partner_idx)
+	_interactions.step_visuals(dt, _elapsed, frame.beat, hit_pulse, bath_step, _player.position, partner, chord, hit_glow)
 	update_player_hands()
 
 	var room_distance := ClubZones.measure_room_distance(_player.position)
@@ -160,7 +164,7 @@ func _physics_process(dt: float) -> void:
 	_effects.set_projection_video(video)
 	_effects.update_idle_eyes(dt, _player.get_node("Camera3D"), ClubZones.read_zone_name(_player.position), video != null)
 	_effects.update_club_effects(dt, frame.beat, hit_pulse, frame.melody, maxf(_rhythm.energy, frame.energy), _player.position, room_distance, _drink.tipsiness, _gentle_mode, chord)
-	refresh_club_hud()
+	refresh_club_hud(frame, chord, room_distance)
 
 
 func step_smoking_and_bathroom() -> Dictionary:
@@ -320,9 +324,13 @@ func post_hint(message: String, duration: float) -> void:
 	_hud.show_hint(message)
 
 
-func refresh_club_hud() -> void:
+func refresh_club_hud(frame: AudioFrame, chord: Array, room_distance: float) -> void:
 	var zone := ClubZones.read_zone_name(_player.position)
+	var past_turn := _player.position.z > 0.0 and _player.position.z < ClubLayout.ENTRANCE_TURN_Z
+	var intense := (not _gentle_mode) and (past_turn or room_distance < 0.7)
+	var flash := ClubZones.is_strobe_flash(frame.beat, _gentle_mode)
 	_hud.show_status(zone, _gentle_mode, _rhythm.read_multiplier(), _drink.glasses, _drink.sips_left, _elapsed)
+	_hud.show_heartbeat(frame, _rhythm, _elapsed, _player.dancing, chord, intense, flash)
 	if _elapsed >= _message_until:
 		_hud.show_hint(build_context_hint(zone))
 
@@ -347,7 +355,9 @@ func build_context_hint(zone: String) -> String:
 
 	var dancer := _guests.find_nearest_dancer(_player.position)
 	if not dancer.is_empty():
-		return "E / click: share your drink · Space: dance" if _drink.glasses > 0 else "E / click / B: dance together · Space: tap beat"
+		if _drink.glasses > 0:
+			return "E / click: share your drink · Space: dance"
+		return "" if _player.dancing else "E / click / B: dance together · Space: tap beat"
 	if zone == "dance floor":
 		return ""
 	return "WASD: walk · Space: beat · B: dance · E / click: interact · Q: sip · X: stool · M: music · L: lights · H: HUD"

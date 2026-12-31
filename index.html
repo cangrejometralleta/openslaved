@@ -5,15 +5,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Slave of Disco</title>
   <style>
-    html, body { margin: 0; height: 100%; background: #08080e; color: #f4efbf; font-family: monospace; overflow: hidden; }
+    html, body { margin: 0; height: 100%; background: #120722; color: #faf1c8; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow: hidden; }
     #canvas { display: block; width: 100vw; height: 100vh; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-    #sound-bar { position: fixed; left: 16px; bottom: 14px; z-index: 9; display: flex; gap: 10px; align-items: center; background: #111d; padding: 6px 10px; font-size: 12px; }
-    #sound-bar button { background: #222; color: #f4efbf; border: 1px solid #444; padding: 4px 8px; cursor: pointer; }
+    body.hud-hidden #sound-bar { display: none; }
+    #sound-bar {
+      position: fixed; left: 20px; bottom: 16px; z-index: 9;
+      display: flex; gap: 8px; align-items: center;
+      background: rgba(18, 7, 34, 0.82);
+      border: 1px solid rgba(250, 241, 200, 0.14);
+      border-radius: 6px; padding: 4px 10px; font-size: 12px; color: #faf1c8;
+    }
+    #sound-bar button {
+      background: rgba(250, 241, 200, 0.07); color: #faf1c8;
+      border: 1px solid rgba(250, 241, 200, 0.22); border-radius: 4px;
+      padding: 3px 8px; font: inherit; font-size: 11px; cursor: pointer; white-space: nowrap;
+    }
+    #sound-bar button:hover { border-color: #20f8c4; }
+    #sound-bar button.sharing, #sound-bar #mic-toggle[aria-pressed="true"] {
+      background: #20f8c4; color: #120722; border-color: #20f8c4; font-weight: 600;
+    }
+    #sound-bar label { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #a9a497; }
+    #sound-bar input[type="range"] { width: 58px; accent-color: #20f8c4; cursor: pointer; margin: 0; }
+    #sound-status { display: none; }
+    .tab-audio-controls { display: inline-flex; align-items: center; gap: 6px; border-left: 1px solid rgba(250, 241, 200, 0.14); padding-left: 8px; }
+    .tab-audio-controls span:empty { display: none; }
+    .tab-audio-controls span, #mic-status { color: #a9a497; font-size: 11px; white-space: nowrap; }
     @media (pointer: coarse) {
-      /* The joystick and buttons own the bottom of the screen on phones. */
-      #sound-bar { left: 14px; top: 108px; bottom: auto; padding: 4px; flex-wrap: wrap; max-width: calc(100vw - 36px); }
-      #sound-bar button { white-space: nowrap; }
-      #sound-bar label, #sound-status { display: none; }
+      /* On phones, center compact audio controls near the top away from both thumbs. */
+      #sound-bar { left: 50%; top: 82px; bottom: auto; transform: translateX(-50%); padding: 4px 8px; max-width: calc(100vw - 28px); }
+      #sound-bar label { display: none; }
     }
   </style>
   <link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
@@ -24,7 +44,7 @@
   <canvas id="canvas"></canvas>
   <div id="sound-bar" aria-label="Sound controls">
     <button type="button" id="sound-toggle" aria-pressed="true">Sound: on</button>
-    <label>Volume <input id="sound-volume" type="range" min="0" max="1" step="0.01" value="0.55"></label>
+    <label>Vol <input id="sound-volume" type="range" min="0" max="1" step="0.01" value="0.55"></label>
     <span id="sound-status">starts on entry</span>
     <button type="button" id="mic-toggle" aria-pressed="false" hidden>Use microphone</button>
     <span id="mic-status" role="status" hidden></span>
@@ -37,7 +57,7 @@
   <script src="mic-audio.js"></script>
   <script src="index.js"></script>
   <script>
-    const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":135524,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});
+    const engine = new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":158968,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4});
     engine.startGame({ canvas: document.getElementById('canvas') });
   </script>
 </body>

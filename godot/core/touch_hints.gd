@@ -16,6 +16,7 @@ const KEY_NAMES := [
 	["E / click / B:", "Interact / Dance:"],
 	["E / click", "Interact"],
 	["E / stand still", "Interact / stand still"],
+	["Space ·", "Beat ·"],
 	["Space:", "Beat:"],
 	["Q:", "Drink:"],
 	["X:", "Sit:"],

@@ -46,6 +46,12 @@ func update_synth_dynamics(energy: float, tipsiness: float) -> void:
 		JavaScriptBridge.eval("window.openSlavedBridge.setDynamics(%f, %f)" % [e, t], true)
 
 
+func set_hud_visible(visible: bool) -> void:
+	if _bridge_ready:
+		var flag := "true" if visible else "false"
+		JavaScriptBridge.eval("window.openSlavedBridge.setHudVisible(%s)" % flag, true)
+
+
 func read_audio_frame(dt: float) -> AudioFrame:
 	_beat_count += dt * RhythmRules.DEFAULT_BPM / RhythmRules.SECONDS_PER_MINUTE
 	if not _bridge_ready:

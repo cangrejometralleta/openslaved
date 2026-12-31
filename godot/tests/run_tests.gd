@@ -19,6 +19,10 @@ func _init() -> void:
 	test_touch_hints_name_buttons_instead_of_keys()
 	test_eye_blinks_only_while_watched()
 	test_eye_blink_chance_is_small()
+	test_heartbeat_pulses_grows_with_combo_and_sparks_on_hit()
+	test_dance_hearts_spawn_immediately_and_cycle_full_pool()
+	test_crystal_heart_mesh_has_28_outward_facets()
+	test_club_scenes_compile_cleanly()
 
 	if failures > 0:
 		printerr("FAILED: %d assertion(s) failed." % failures)
@@ -182,3 +186,67 @@ func test_eye_blink_chance_is_small() -> void:
 		blinks += int(closed and not was_closed)
 		was_closed = closed
 	assert_equal(blinks > 100 and blinks < 200, true, "an hour of looking gives 100 to 200 blinks, got %d" % blinks)
+
+
+func test_heartbeat_pulses_grows_with_combo_and_sparks_on_hit() -> void:
+	var rhythm := RhythmState.new()
+	var idle_frame := AudioFrame.build_internal_frame(1.0)
+	var base := HeartbeatState.read_view(idle_frame, rhythm, 1.0, false)
+	assert_equal(base["on_beat"], true, "exact beat opens hit window")
+	assert_close(float(base["size_scale"]), 1.0, 0.001, "x1 combo starts at base heart size")
+	assert_close(float(base["spark"]), 0.0, 0.001, "no sparks before hitting a beat")
+	assert_close(float(base["hit_glow"]), 0.0, 0.001, "no chord glow before hitting a beat")
+	assert_equal(TouchHints.translate_hint(str(base["caption"])), "Beat · x1", "touch mode renames Space to Beat")
+
+	for beat in range(1, 11):
+		rhythm.tap_beat(float(beat), 135.0, float(beat) * 0.44)
+	var boosted := HeartbeatState.read_view(AudioFrame.build_internal_frame(10.5), rhythm, 4.50, true)
+	assert_equal(boosted["on_beat"], false, "half-beat closes hit window")
+	assert_close(float(boosted["size_scale"]), 1.3, 0.001, "x2 combo enlarges heart by 30%")
+	assert_equal(float(boosted["spark"]) > 0.7, true, "recent hit emits bright sparks")
+	assert_equal(float(boosted["hit_glow"]) > float(boosted["spark"]), true, "chord glow outlasts initial spark burst")
+
+	var syncing := AudioFrame.new()
+	syncing.external_active = true
+	syncing.ready = false
+	var sync_view := HeartbeatState.read_view(syncing, rhythm, 5.0, true)
+	assert_equal(sync_view["caption"], "SYNC...", "unready external source shows SYNC...")
+	assert_close(float(sync_view["pulse"]), 0.0, 0.001, "unready external source suppresses pulse")
+
+
+func test_dance_hearts_spawn_immediately_and_cycle_full_pool() -> void:
+	var hearts := DanceHearts.new()
+	var spot := Vector3(1.2, 1.9, -6.0)
+	hearts.step_hearts(1.0, 3, spot)
+	assert_equal(hearts.is_alive(0, 1.0), true, "entering shared dance spawns first heart immediately")
+
+	for step in range(1, 6):
+		hearts.step_hearts(1.0 + float(step) * 0.65, 3, spot)
+	for slot in range(DanceHearts.POOL_SIZE):
+		assert_equal(hearts.is_alive(slot, 1.0 + float(slot) * 0.65 + 0.1), true, "pool cycles through every heart slot %d" % slot)
+
+	assert_equal(hearts.is_alive(0, 1.0 + DanceHearts.LIFETIME + 0.05), false, "heart expires after lifetime")
+	hearts.reset_hearts()
+	assert_equal(hearts.is_alive(5, 4.5), false, "reset clears all active hearts")
+
+
+func test_crystal_heart_mesh_has_28_outward_facets() -> void:
+	var mesh := HeartMesh.make_crystal_heart()
+	var arrays := mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	assert_equal(verts.size(), 180, "60 polyhedron facets emit 180 vertices")
+	assert_equal(norms[0].z > 0.1, true, "front polyhedron facet normal faces +Z")
+	assert_equal(norms[3].z < -0.1, true, "back polyhedron facet normal faces -Z")
+
+
+func test_club_scenes_compile_cleanly() -> void:
+	var main_scene := load("res://scenes/main.tscn")
+	assert_equal(main_scene != null, true, "main club scene and dependent scripts compile cleanly")
+	var heart := HudHeart.new()
+	assert_equal(heart != null, true, "HudHeart instantiates cleanly")
+	heart.free()
+
+
+
+

@@ -180,6 +180,9 @@
         activeScore.setDynamicState(energy, tipsiness);
       }
     },
+    setHudVisible(visible) {
+      document.body.classList.toggle('hud-hidden', !visible);
+    },
     readFrame() {
       const external = window.clubAudioFrame;
       if (external && external.active) {

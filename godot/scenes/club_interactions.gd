@@ -1,12 +1,18 @@
 class_name ClubInteractions
 extends Node3D
 
-# Renders rising 3D smoke puffs, restroom water/toilet droplets, and low-poly floating dance hearts.
+# Renders rising 3D smoke puffs, restroom water/toilet droplets, and white-grey 3D crystal polyhedron dance hearts.
+
+const HEART_SHADER := preload("res://shaders/dance_heart.gdshader")
+const SCREEN_MASK_SHADER := preload("res://shaders/screen_mask.gdshader")
+const HEART_SPAWN_HEIGHT := 1.92
+const HEART_FORWARD_OFFSET := 0.24
+const HEART_RISE := 0.72
 
 var _puffs: Array[Dictionary] = []
 var _drops: Array[MeshInstance3D] = []
 var _hearts: Array[Dictionary] = []
-var _next_heart_at := 0.0
+var _heart_state := DanceHearts.new()
 var _smoker_wisp_tick := -1
 
 
@@ -41,22 +47,33 @@ func build_bathroom_drops() -> void:
 
 
 func build_heart_pool() -> void:
-	var colors := [Palette.ACCENT_PINK, Palette.ACCENT_AMBER, Palette.ACCENT_MINT, Palette.ACCENT_CREAM]
-	var prism := PrismMesh.new()
-	prism.size = Vector3(0.22, 0.20, 0.06)
-	for idx in range(6):
-		var mat := StandardMaterial3D.new()
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.albedo_color = colors[idx % colors.size()]
+	var crystal := HeartMesh.make_crystal_heart()
+	var shard_mesh := HeartMesh.make_octahedron_shard(0.085)
+	var mask := ShaderMaterial.new()
+	mask.shader = SCREEN_MASK_SHADER
+
+	for idx in range(DanceHearts.POOL_SIZE):
+		var mat := ShaderMaterial.new()
+		mat.shader = HEART_SHADER
+		mat.next_pass = mask
 
 		var holder := Node3D.new()
 		holder.visible = false
 		add_child(holder)
 
-		var tip := GuestMesh.add_part(holder, prism, Vector3.ZERO, mat)
-		tip.rotation.z = PI
-		_hearts.append({"node": holder, "mat": mat, "born": -100.0, "origin": Vector3.ZERO})
+		GuestMesh.add_part(holder, crystal, Vector3.ZERO, mat)
+		var side := 1.0 if idx % 2 == 1 else -1.0
+		var shard := GuestMesh.add_part(holder, shard_mesh, Vector3(side * 0.62, 0.48, 0.06), mat)
+		shard.rotation = Vector3(0.35, 0.4, -side * 0.45)
+
+		_hearts.append({"node": holder, "mat": mat})
+
+
+func reset_interactions() -> void:
+	_heart_state.reset_hearts()
+	for heart: Dictionary in _hearts:
+		var node: Node3D = heart["node"]
+		node.visible = false
 
 
 func emit_smoke_burst(origin: Vector3, dir: Vector3, count: int) -> void:
@@ -81,14 +98,17 @@ func find_free_puff() -> Dictionary:
 func step_visuals(
 	dt: float,
 	elapsed: float,
+	beat: float,
 	pulse: float,
 	bath_state: Dictionary,
 	player_pos: Vector3,
-	partner: Dictionary
+	partner: Dictionary,
+	chord: Array = [],
+	hit_glow: float = 0.0
 ) -> void:
 	step_smoke_puffs(dt, elapsed)
 	step_bathroom_stream(elapsed, bath_state, player_pos)
-	step_dance_hearts(elapsed, pulse, partner)
+	step_dance_hearts(elapsed, beat, pulse, player_pos, partner, chord, hit_glow)
 
 
 func step_smoke_puffs(dt: float, elapsed: float) -> void:
@@ -136,22 +156,51 @@ func step_bathroom_stream(elapsed: float, bath_state: Dictionary, player_pos: Ve
 		drop.position = start.lerp(target, t) + Vector3(0.0, arc, 0.0)
 
 
-func step_dance_hearts(elapsed: float, pulse: float, partner: Dictionary) -> void:
-	if not partner.is_empty() and elapsed >= _next_heart_at:
-		_next_heart_at = elapsed + 0.65
-		var slot: Dictionary = _hearts[posmod(int(floor(elapsed * 3.0)), _hearts.size())]
-		slot["born"] = elapsed
-		slot["origin"] = Vector3(float(partner["x"]), 2.25, float(partner["z"]))
+func step_dance_hearts(
+	elapsed: float,
+	beat: float,
+	pulse: float,
+	player_pos: Vector3,
+	partner: Dictionary,
+	chord: Array,
+	hit_glow: float
+) -> void:
+	var partner_idx := int(partner.get("index", -1))
+	var spawn_origin := Vector3.ZERO
+	if partner_idx >= 0:
+		var base := Vector3(float(partner["x"]), HEART_SPAWN_HEIGHT, float(partner["z"]))
+		var toward := Vector3(player_pos.x - base.x, 0.0, player_pos.z - base.z)
+		var dir := toward.normalized() if toward.length_squared() > 0.001 else Vector3.BACK
+		spawn_origin = base + dir * HEART_FORWARD_OFFSET
+	_heart_state.step_hearts(elapsed, partner_idx, spawn_origin)
 
-	for heart: Dictionary in _hearts:
-		var age := (elapsed - float(heart["born"])) / 2.2
+	var beat_sway := sin(beat * TAU) * 0.07
+	for slot in range(DanceHearts.POOL_SIZE):
+		var heart: Dictionary = _hearts[slot]
 		var node: Node3D = heart["node"]
-		node.visible = age >= 0.0 and age < 1.0
+		node.visible = _heart_state.is_alive(slot, elapsed)
 		if not node.visible:
 			continue
-		var origin: Vector3 = heart["origin"]
-		node.position = origin + Vector3(sin(age * 4.5) * 0.16, age * 0.95 + pulse * 0.08, 0.0)
-		node.rotation.y = age * 3.2
-		node.scale = Vector3.ONE * (0.85 + pulse * 0.35)
-		var mat: StandardMaterial3D = heart["mat"]
-		mat.albedo_color.a = sin(age * PI) * 0.92
+
+		var age := _heart_state.read_age(slot, elapsed)
+		var origin := _heart_state.read_origin(slot)
+		var to_player := Vector3(player_pos.x - origin.x, 0.0, player_pos.z - origin.z)
+		var forward := to_player.normalized() if to_player.length_squared() > 0.001 else Vector3.BACK
+		var side := Vector3(-forward.z, 0.0, forward.x)
+		var lateral := sin(age * 4.2 + float(slot)) * 0.15 + beat_sway
+		var envelope := smoothstep(0.0, 0.14, age) * (1.0 - smoothstep(0.76, 1.0, age))
+		var yaw := atan2(forward.x, forward.z) + sin(age * 5.0 + float(slot)) * 0.48
+
+		node.position = origin + side * lateral + Vector3(0.0, age * HEART_RISE + pulse * 0.08, 0.0)
+		node.rotation = Vector3(sin(age * 3.4) * 0.18, yaw, sin(age * 4.0 + float(slot)) * 0.14)
+		node.scale = Vector3.ONE * (envelope * 0.38 * (1.0 + pulse * 0.24 + hit_glow * 0.10))
+		var mat: ShaderMaterial = heart["mat"]
+		mat.set_shader_parameter("pulse", pulse)
+		mat.set_shader_parameter("hit_glow", hit_glow)
+		mat.set_shader_parameter("phase", beat)
+		if chord.size() >= 6:
+			var paper := Palette.ACCENT_CREAM if (chord[0] as Color).get_luminance() < 0.15 else (chord[0] as Color)
+			mat.set_shader_parameter("paper_col", paper)
+			mat.set_shader_parameter("dancer_col", chord[3])
+			mat.set_shader_parameter("bleed_col", chord[4])
+			mat.set_shader_parameter("pop_col", chord[5])
