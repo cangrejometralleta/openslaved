@@ -54,7 +54,7 @@ with zipfile.ZipFile('dist/itch/slave-of-disco-web.zip', 'w', zipfile.ZIP_DEFLAT
 
 If the build gains a new file, add it to this list. Both license files must stay in the zip.
 
-On the itch.io edit page:
+Claude Code uploads through Chrome, using Claude in Chrome (see [the release rules](../.claude/rules/release.md)). On the itch.io edit page:
 
 1. Upload the zip with the same name. It replaces the previous one.
 2. Tick **This file will be played in the browser** again: the new file starts without it.
