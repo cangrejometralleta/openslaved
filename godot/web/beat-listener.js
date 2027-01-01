@@ -5,6 +5,9 @@
   // lose the deep bass and every room has its own volume.
   const BANDS = [[50, 200, 1], [200, 800, 0.7], [800, 3000, 0.5], [3000, 9000, 0.35]]; // From Hz, to Hz, weight.
   const SILENCE_DB = -100;
+  const FLUX_FLOOR_DB = -80;
+  const FLUX_GATE_DB = 1.8;
+  const FLUX_SCALE = 0.06;
   const FLOOR_RISE_DB = 3; // Per second: how fast the ambient level adapts upwards.
   const PEAK_FALL_DB = 2; // Per second: how fast the loudest level is forgotten.
   const NOISE_RANGE_DB = 6; // Smaller swings are noise; from MUSIC_RANGE_DB on, a band counts fully.
@@ -120,6 +123,7 @@
       this.floors = null;
       this.peaks = null;
       this.levels = BANDS.map(() => 0);
+      this.prevSpectrum = null;
       this.all = [];
       this.low = [];
       this.slot = null;
@@ -154,6 +158,37 @@
       return this;
     }
 
+    measureFlux(spectrum, binHz) {
+      if (!this.prevSpectrum || this.prevSpectrum.length !== spectrum.length) {
+        this.prevSpectrum = Float32Array.from(spectrum);
+        return [0, 0];
+      }
+      let allFlux = 0;
+      let lowFlux = 0;
+      for (let idx = 0; idx < BANDS.length; idx += 1) {
+        const [low, high, weight] = BANDS[idx];
+        const first = Math.max(1, Math.round((idx === 0 ? 40 : low) / binHz));
+        const last = Math.min(spectrum.length - 1, Math.floor(high / binHz));
+        if (last < first) {
+          continue;
+        }
+        let sum = 0;
+        for (let bin = first; bin <= last; bin += 1) {
+          const rise = Math.max(FLUX_FLOOR_DB, spectrum[bin]) - Math.max(FLUX_FLOOR_DB, this.prevSpectrum[bin]) - FLUX_GATE_DB;
+          if (rise > 0) {
+            sum += rise;
+          }
+        }
+        const bandFlux = (sum / (last - first + 1)) * FLUX_SCALE * weight;
+        allFlux += bandFlux;
+        if (idx < 2) {
+          lowFlux += bandFlux;
+        }
+      }
+      this.prevSpectrum.set(spectrum);
+      return [allFlux, lowFlux];
+    }
+
     recordRise(spectrum, binHz, time, dt) {
       const decibels = BANDS.map(([low, high]) => readBandDb(spectrum, binHz, low, high));
       const first = this.floors === null;
@@ -164,6 +199,7 @@
         return swing * 10 ** ((db - this.peaks[idx]) / 20);
       });
       const rises = levels.map((level, idx) => Math.max(0, level - this.levels[idx]) * BANDS[idx][2]);
+      const [allFlux, lowFlux] = this.measureFlux(spectrum, binHz);
       this.levels = levels;
 
       const slot = Math.floor(time * GRID_HZ);
@@ -172,8 +208,8 @@
         this.low.push(0);
       }
       this.slot = slot;
-      this.all[this.all.length - 1] += rises.reduce((sum, rise) => sum + rise, 0);
-      this.low[this.low.length - 1] += rises[0] + rises[1];
+      this.all[this.all.length - 1] += rises.reduce((sum, rise) => sum + rise, 0) + allFlux;
+      this.low[this.low.length - 1] += rises[0] + rises[1] + lowFlux;
       this.all = this.all.slice(-HISTORY);
       this.low = this.low.slice(-HISTORY);
 
@@ -210,16 +246,17 @@
       if (!agreed) {
         return; // A tempo must be heard twice in a row.
       }
+      const wasLocked = this.locked;
       this.locked = true;
       this.bpm = best.bpm;
-      this.alignPhase(best.offset, time);
+      this.alignPhase(best.offset, time, wasLocked);
     }
 
-    alignPhase(offset, time) {
+    alignPhase(offset, time, wasLocked = true) {
       const sinceBeat = offset / GRID_HZ + (time * GRID_HZ - this.slot - 0.5) / GRID_HZ + LATENCY_SEC;
       const error = wrapHalf(sinceBeat * this.bpm / 60 - this.beat);
-      // A big jump must show up twice, so one odd bar cannot flip the beat.
-      const trusted = Math.abs(error) < 0.2 || (this.pendingError !== null && Math.abs(wrapHalf(error - this.pendingError)) < 0.15);
+      // Once locked, a big jump must show up twice so one odd bar cannot flip the beat.
+      const trusted = !wasLocked || Math.abs(error) < 0.2 || (this.pendingError !== null && Math.abs(wrapHalf(error - this.pendingError)) < 0.15);
       this.pendingError = error;
       this.phaseError = trusted ? error : 0;
     }

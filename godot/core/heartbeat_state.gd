@@ -34,9 +34,10 @@ static func read_hit_glow(rhythm: RhythmState, elapsed: float) -> float:
 
 static func read_view(frame: AudioFrame, rhythm: RhythmState, elapsed: float, dancing: bool) -> Dictionary:
 	var ready := (not frame.external_active) or frame.ready
-	var distance := absf(frame.beat - roundf(frame.beat))
+	var adjusted_beat := rhythm.read_adjusted_phase(frame.beat, frame.external_active)
+	var distance := absf(adjusted_beat - roundf(adjusted_beat))
 	var error_seconds := distance * RhythmRules.SECONDS_PER_MINUTE / maxf(frame.bpm, 1.0)
-	var on_beat := ready and error_seconds <= RhythmRules.HIT_WINDOW_SECONDS
+	var on_beat := ready and error_seconds <= rhythm.read_hit_window(frame.external_active)
 	var pulse := AudioFrame.measure_beat_pulse(frame.beat) if ready else 0.0
 
 	var multiplier := rhythm.read_multiplier()

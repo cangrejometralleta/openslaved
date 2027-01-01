@@ -139,7 +139,7 @@ func _physics_process(dt: float) -> void:
 	var frame := _audio.read_audio_frame(dt)
 	var hit_pulse := maxf(frame.pulse, AudioFrame.measure_beat_pulse(frame.beat))
 
-	_rhythm.decay_energy(_elapsed, dt)
+	_rhythm.decay_energy(_elapsed, dt, frame.external_active)
 	_drink.sober_over_time(dt)
 	var toilet_tilt := _bathroom.active_kind == "toilet"
 	step_gyro_look()
@@ -224,7 +224,7 @@ func handle_rhythm_tap() -> void:
 		post_hint("Listening for the beat...", 2.0)
 		return
 
-	var res := _rhythm.tap_beat(frame.beat, frame.bpm, _elapsed)
+	var res := _rhythm.tap_beat(frame.beat, frame.bpm, _elapsed, frame.external_active)
 	if res["status"] == "hit":
 		post_hint("x%d · %d consecutive beats · Space: keep the rhythm" % [res["multiplier"], _rhythm.combo], 1.5)
 	elif res["status"] == "early" or res["status"] == "late":

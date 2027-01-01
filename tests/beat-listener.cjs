@@ -129,6 +129,35 @@ for (const [name, fill] of [['silence', () => {}], ['room noise', (s) => addNois
   report.push(() => { assert.ok(Math.abs(seen[12] - 110) <= 1.5 && Math.abs(seen[25] - 132) <= 1.5, 'follows a tempo change'); assert.equal(seen[37], null, 'lets go when the music stops'); });
 }
 
+{
+  // Heavily compressed tab-audio master (-6 LUFS sustained sub-bass + distorted lead + kick).
+  const sound = makeSound(16);
+  const bpm = 135;
+  const beat = 60 / bpm;
+  let leadPhase = 0;
+  for (let i = 0; i < sound.length; i += 1) {
+    const t = i / RATE;
+    const b = t / beat;
+    const ph = b - Math.floor(b);
+    const duck = 1 - 0.32 * Math.exp(-ph * beat * 14);
+    const kick = 0.85 * Math.exp(-ph * beat * 14) * Math.sin(2 * Math.PI * (52 * ph * beat + 3 * (1 - Math.exp(-ph * beat * 40))));
+    const sub = 0.65 * duck * Math.sin(2 * Math.PI * 46.25 * t);
+    leadPhase += (440 + 60 * Math.sin(t * 3)) / RATE;
+    const lead = 0.42 * duck * Math.tanh(4 * ((leadPhase % 1) * 2 - 1));
+    sound[i] = Math.tanh((kick + sub + lead) * 2.6);
+  }
+  const errors = [];
+  const listener = listen(sound, 60, (state, t) => {
+    if (t > 8) errors.push(Math.abs(wrap(state.beat - t * bpm / 60)) * 60 / bpm);
+  });
+  const late = errors.sort((a, b) => a - b)[Math.floor(errors.length * 0.95)];
+  report.push(`brickwall tab master 135 bpm: ${listener.locked ? listener.bpm : 'none'}, off by ${(late * 1000).toFixed(0)} ms`);
+  report.push(() => {
+    assert.ok(listener.locked && Math.abs(listener.bpm - 135) <= 2, `brickwall 135 bpm is read as ${listener.bpm}`);
+    assert.ok(late < 0.06, 'brickwall master beats land cleanly on the kicks');
+  });
+}
+
 report.filter((line) => typeof line === 'string').forEach((line) => console.log(line));
 report.filter((line) => typeof line === 'function').forEach((check) => check());
 console.log('OK: beat listener checks passed.');

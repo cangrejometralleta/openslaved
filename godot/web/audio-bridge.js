@@ -201,7 +201,7 @@
           : performance.now();
         captureRaf = requestAnimationFrame(sampleVideoLoop);
       }
-      if (!external.ready || external.time === undefined) {
+      if (!(external.videoReady ?? external.ready) || external.time === undefined) {
         return '';
       }
 

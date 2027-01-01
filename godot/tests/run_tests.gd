@@ -8,6 +8,7 @@ var failures := 0
 func _init() -> void:
 	test_rhythm_scores_on_beat_and_builds_multiplier()
 	test_rhythm_rejects_duplicate_and_resets_on_miss()
+	test_external_audio_calibrates_latency_and_allows_halftime()
 	test_drink_orders_sips_and_empties_after_six_sips()
 	test_drink_recovers_tipsiness_without_going_negative()
 	test_club_zones_identify_every_room()
@@ -67,6 +68,28 @@ func test_rhythm_rejects_duplicate_and_resets_on_miss() -> void:
 	var miss := state.tap_beat(1.55, 132.0, 0.8)
 	assert_equal(miss["status"], "early", "tap far before beat 2 reports early")
 	assert_equal(state.combo, 0, "miss resets combo to zero")
+
+
+func test_external_audio_calibrates_latency_and_allows_halftime() -> void:
+	var state := RhythmState.new()
+	# Simulate Bluetooth/tab latency (+0.38 beats at 120 BPM = +190 ms; internal 150 ms rejects, external 210 ms accepts & calibrates).
+	for beat in range(1, 6):
+		var res := state.tap_beat(float(beat) + 0.38, 120.0, float(beat) * 0.5, true)
+		assert_equal(res["status"], "hit", "external tap %d with headphone latency hits" % beat)
+	assert_equal(state.external_phase_bias > 0.15, true, "phase bias adapts toward consistent output latency")
+
+	# Halftime nodding (every 2 beats) keeps combo alive on external music.
+	var half_res := state.tap_beat(7.38, 120.0, 3.5, true)
+	assert_equal(half_res["status"], "hit", "halftime external tap hits")
+	assert_equal(state.combo, 6, "skipping one beat in halftime keeps external combo")
+
+	# Half-tempo lock (85 BPM on a 170 BPM track) accepts double-time half-beat taps.
+	var fast_state := RhythmState.new()
+	var on_whole := fast_state.tap_beat(4.0, 85.0, 2.82, true)
+	var on_half := fast_state.tap_beat(4.5, 85.0, 3.17, true)
+	assert_equal(on_whole["status"], "hit", "whole-beat tap at 85 BPM hits")
+	assert_equal(on_half["status"], "hit", "half-beat double-time tap at 85 BPM hits")
+	assert_equal(fast_state.combo, 2, "double-time taps build combo on half-tempo locks")
 
 
 func test_drink_orders_sips_and_empties_after_six_sips() -> void:

@@ -1,68 +1,8 @@
-/* PulseTracker and bassEnergy adapted from the local tab-hero/audio.js. */
+/* Shared browser-tab audio & video capture driven by 2s-lookahead BeatListener phase alignment. */
 (() => {
-class PulseTracker {
-  constructor() {
-    this.reset();
-  }
-  reset() {
-    this.minGap = .24;
-    this.events = [];
-    this.floor = .01;
-    this.last = -10;
-    this.bpm = null;
-    this.onset = false;
-    this.previous = 0;
-    this.armed = true;
-  }
-  update(rms, t, threshold) {
-    const gate = Math.max(threshold, this.floor * 1.5);
-    // A sustained bass note must decay before it can trigger again.
-    if (rms < gate * .75 || rms < this.previous * .7) this.armed = true;
-    const onset = this.armed && rms > gate && rms > this.previous * 1.12 &&
-      t - this.last > this.minGap;
-    this.onset = onset;
-    this.previous = rms;
-    if (onset) this.armed = false;
-    this.floor = this.floor * .92 + rms * .08;
-    if (onset) {
-      this.last = t;
-      this.events.push(t);
-      this.events = this.events.slice(-12);
-    }
-    this.events = this.events.filter((e) => t - e < 10);
-    const intervals = this.events.slice(1).map((e, i) => e - this.events[i])
-      .filter((i) => i >= .3 && i <= 1.5);
-    this.bpm = null;
-    if (intervals.length >= 4) {
-      const sorted = [...intervals].sort((a, b) => a - b),
-        median = sorted[Math.floor(sorted.length / 2)];
-      const stable = intervals.filter((i) =>
-        Math.abs(i - median) < median * .18
-      );
-      if (stable.length >= intervals.length * .7) {
-        this.bpm = Math.round(
-          60 / (stable.reduce((a, b) => a + b, 0) / stable.length),
-        );
-      }
-    }
-    return this.bpm;
-  }
-}
-
-// FFT magnitudes are in dB. Only the bass band contributes to the pulse envelope.
-function bandEnergy(spectrum, sampleRate, fftSize, low, high) {
-  const first = Math.max(1, Math.ceil(low * fftSize / sampleRate));
-  const last = Math.min(
-    spectrum.length - 1,
-    Math.floor(high * fftSize / sampleRate),
-  );
-  let power = 0;
-  for (let i = first; i <= last; i++) power += 10 ** (spectrum[i] / 10);
-  return Math.sqrt(power);
-}
-
-const bassEnergy = (spectrum, rate, size) =>
-  bandEnergy(spectrum, rate, size, 35, 220);
+const TWO_PI = Math.PI * 2;
+const wrapHalf = (value) => value - Math.round(value);
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
 function melodicContour(spectrum, sampleRate, fftSize) {
   const binWidth=sampleRate/fftSize;
@@ -94,38 +34,68 @@ button.title='Press M while playing to share audio and video from another browse
 const FULL_VERSION='https://cangrejometralleta.github.io/openslaved/';
 const blockedByHost=window.self!==window.top&&!document.featurePolicy?.allowsFeature('display-capture');
 if(blockedByHost)status.textContent=soundBar?'Opens full version':'Opens the full version, where you can share a tab';
-let stream,context,source,analyser,muted,spectrum,raf,token=0,last=0,delayNode;
+let stream,context,source,analyser,muted,spectrum,raf,token=0,last=0,delayNode,listener;
 const syncDelay=2,analysisQueue=[],videoQueue=[];
-let lastVideo=0,livePhase=0,livePulse=0;
+let lastVideo=0,speakerBeat=0,hasLocked=false;
 const delayedPicture=window.clubProjectionCanvas=document.createElement("canvas");delayedPicture.width=480;delayedPicture.height=270;const pictureBrush=delayedPicture.getContext("2d");
-const tracker=new PulseTracker();
 const projection=window.clubVideoElement=document.createElement('video');projection.muted=true;projection.playsInline=true;projection.autoplay=true;
-const frame=window.clubAudioFrame={active:false,onset:false,bpm:null,energy:0,phase:0,pulse:0,melody:0};
+const frame=window.clubAudioFrame={active:false,ready:false,videoReady:false,onset:false,bpm:null,energy:0,phase:0,pulse:0,melody:0};
 let roomSound;
+function ensureListener(){
+  if(!listener&&typeof window.BeatListener==='function')listener=new window.BeatListener();
+  return listener;
+}
 function release(notify=true){
   roomSound?.dispose();roomSound=null;
-  token++;cancelAnimationFrame(raf);analysisQueue.length=0;videoQueue.length=0;livePhase=0;livePulse=0;delayNode?.disconnect();pictureBrush.clearRect(0,0,480,270);
+  token++;cancelAnimationFrame(raf);analysisQueue.length=0;videoQueue.length=0;speakerBeat=0;hasLocked=false;delayNode?.disconnect();pictureBrush.clearRect(0,0,480,270);
   if(stream)stream.getTracks().forEach(track=>track.stop());
   stream=null;projection.pause();projection.srcObject=null;source?.disconnect();analyser?.disconnect();muted?.disconnect();
   context?.close().catch(()=>{});context=null;
-  Object.assign(frame,{active:false,ready:false,onset:false,bpm:null,energy:0,phase:0,pulse:0,melody:0});tracker.reset();
+  Object.assign(frame,{active:false,ready:false,videoReady:false,onset:false,bpm:null,energy:0,phase:0,pulse:0,melody:0});
+  listener?.reset();
   button.disabled=false;button.classList.remove('sharing');button.textContent=idleButtonText;
   if(notify)window.dispatchEvent(new CustomEvent('club-audio-source',{detail:{external:false}}));
 }
-function sample(now){
+function sample(){
   if(!frame.active)return;
   roomSound?.update();
   const t=context.currentTime,dt=Math.min(.1,Math.max(0,t-last));last=t;
   analyser.getFloatFrequencyData(spectrum);
-  const bass=bassEnergy(spectrum,context.sampleRate,analyser.fftSize);
-  const bpm=tracker.update(bass,t,.018),onset=tracker.onset;
-  if(onset){livePulse=1;livePhase=Math.round(livePhase/(Math.PI*2))*Math.PI*2;}else livePulse*=Math.exp(-dt*12);
-  livePhase+=dt*(bpm||120)/60*Math.PI*2;
+  const beatTracker=ensureListener();
+  beatTracker?.update(spectrum,context.sampleRate,analyser.fftSize,t);
   const melody=melodicContour(spectrum,context.sampleRate,analyser.fftSize);
-  analysisQueue.push({time:t,bpm,onset,energy:Math.min(1,bass*4),pulse:livePulse,phase:livePhase,melody});
+  analysisQueue.push({time:t,energy:beatTracker?beatTracker.energy:0,melody});
+
   const due=t-syncDelay-(context.outputLatency||context.baseLatency||0);
-  frame.onset=false;
-  while(analysisQueue.length&&analysisQueue[0].time<=due){const ready=analysisQueue.shift();Object.assign(frame,ready,{onset:frame.onset||ready.onset});}
+  while(analysisQueue.length&&analysisQueue[0].time<=due){
+    const ready=analysisQueue.shift();
+    frame.time=ready.time;frame.energy=ready.energy;frame.melody=ready.melody;
+  }
+
+  const bpm=beatTracker?beatTracker.bpm:120;
+  const step=dt*bpm/60;
+  const beforeFloor=Math.floor(speakerBeat);
+  if(beatTracker&&beatTracker.locked){
+    // Project BeatListener's 2-second lookahead back onto the exact audio timestamp reaching the speakers.
+    const targetBeat=(beatTracker.beat+beatTracker.phaseError)-(t-due)*bpm/60;
+    const diff=wrapHalf(targetBeat-speakerBeat);
+    if(!hasLocked){
+      speakerBeat+=diff>=0?diff:diff+1;
+      hasLocked=true;
+    }else{
+      const shift=clamp(diff*Math.min(1,dt*6),-step*.45,step*.45);
+      speakerBeat+=step+shift;
+    }
+  }else{
+    speakerBeat+=step;
+  }
+
+  const beatDist=Math.abs(speakerBeat-Math.round(speakerBeat));
+  frame.bpm=hasLocked?Math.round(bpm*2)/2:null;
+  frame.phase=speakerBeat*TWO_PI;
+  frame.onset=hasLocked&&Math.floor(speakerBeat)>beforeFloor;
+  frame.pulse=hasLocked?Math.max(0,1-beatDist*4)**2:Math.min(1,frame.energy*.8);
+
   if(projection.readyState>=2&&t-lastVideo>=1/15){
     lastVideo=t;const shot=document.createElement('canvas');shot.width=480;shot.height=270;
     shot.getContext('2d').drawImage(projection,0,0,480,270);videoQueue.push({time:t,shot});
@@ -133,8 +103,9 @@ function sample(now){
   let shown;while(videoQueue.length&&videoQueue[0].time<=due)shown=videoQueue.shift();
   if(shown)pictureBrush.drawImage(shown.shot,0,0);
   while(videoQueue.length>40)videoQueue.shift();
-  frame.ready=due>=0&&frame.time!==undefined;
-  status.textContent=!frame.ready?(soundBar?'Syncing 2s…':'Synchronizing audio + video · 2 seconds'):frame.bpm?(soundBar?`${frame.bpm} BPM`:`Tab connected · ${frame.bpm} BPM · 2s sync`):(soundBar?'Tab live':'Tab connected · following the bass · 2s sync');
+  frame.videoReady=due>=0&&frame.time!==undefined;
+  frame.ready=frame.videoReady&&hasLocked;
+  status.textContent=!frame.videoReady?(soundBar?'Syncing 2s…':'Synchronizing audio + video · 2 seconds'):beatTracker?.locked?(soundBar?`${Math.round(bpm)} BPM`:`Tab connected · ${Math.round(bpm)} BPM · 2s sync`):hasLocked?(soundBar?`~${Math.round(bpm)} BPM`:`Tab connected · holding ${Math.round(bpm)} BPM`):(soundBar?'Listening…':'Tab connected · finding the beat…');
   raf=requestAnimationFrame(sample);
 }
 async function capture(){
@@ -149,14 +120,15 @@ async function capture(){
     stream=incoming;projection.srcObject=incoming;projection.play().catch(()=>{});context=new AudioContext();await context.resume();
     if(attempt!==token)return;
     source=context.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
-    analyser=context.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.35;
+    analyser=context.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=0;
     spectrum=new Float32Array(analyser.frequencyBinCount);
-    // Analyze ahead; play audio and project frames with the same two-second delay.
+    ensureListener()?.reset();speakerBeat=0;hasLocked=false;
+    // Analyze 2 seconds ahead; play audio and project frames with the same two-second delay.
     muted=context.createGain();muted.gain.value=0;
     source.connect(analyser);analyser.connect(muted);muted.connect(context.destination);
     delayNode=context.createDelay(2.5);delayNode.delayTime.value=syncDelay;source.connect(delayNode);roomSound=createRoomSound(context,context.destination);delayNode.connect(roomSound.input);
     stream.getTracks().forEach(track=>track.addEventListener('ended',()=>{if(frame.active){release();status.textContent=soundBar?'':'Capture ended · internal music active';}}));
-    frame.active=true;frame.ready=false;delete frame.time;last=context.currentTime;lastVideo=-1;
+    frame.active=true;frame.ready=false;frame.videoReady=false;delete frame.time;last=context.currentTime;lastVideo=-1;
     button.disabled=false;button.classList.add('sharing');button.textContent=soundBar?'Stop · M':'Stop sharing';
     window.dispatchEvent(new CustomEvent('club-audio-source',{detail:{external:true}}));
     raf=requestAnimationFrame(sample);

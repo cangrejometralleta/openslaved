@@ -38,10 +38,10 @@ Exact values live in `player_rules.gd`, `rhythm_rules.gd` and `club_layout.gd`. 
 
 ### Rhythm
 
-- A tap counts when it lands within `0.15 s` of a beat. Any tap also starts dancing.
+- A tap counts when it lands within `0.15 s` of a beat on the built-in soundtrack (`0.21 s` on shared tab or microphone music, which also adapts to steady headphone latency, allows two-beat halftime cadence, and accepts half-beats when a fast song locks below `100 BPM`). Any tap also starts dancing.
 - Hitting consecutive beats builds a combo. The multiplier rises every 10 hits, from `x1` up to `x4`. It is only shown on screen: there is no score.
 - Each hit adds `13%` energy; an early or late tap removes `18%` and ends the combo. Skipping a beat restarts the combo without losing energy.
-- After `1.2 s` without a hit, the combo ends and energy fades.
+- After `1.2 s` without a hit (`1.85 s` on external music), the combo ends and energy fades.
 - Energy makes the lights and the music more intense. Dancing also drives the music, even without tapping.
 
 ### Drinks
