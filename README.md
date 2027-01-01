@@ -104,6 +104,7 @@ node tests/beat-listener.cjs
 - `docs/game-design.md` — the experience, the rooms, the rules and the safety limits.
 - `docs/visual-design.md` — risograph strobe art direction and shader architecture.
 - `docs/audio-design.md` — spectral analysis and dynamic acid synth specification.
+- `docs/beat-recognition-design.md` — external tab and microphone beat tracking, 2s lookahead sync, and latency calibration.
 - `docs/release.md`, `docs/itch-page.md` — how to publish on GitHub Pages and itch.io, and the itch.io page texts.
 - `src/audio.js`, `src/tab-audio.js` — canonical audio synth and tab-capture modules copied into the Web export by `godot/build.sh`.
 - `legacy/index.html`, `src/engine.js`, `src/style.css`, `vendor/` — legacy Three.js web version.

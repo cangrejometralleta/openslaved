@@ -93,14 +93,14 @@ The default synthesizer is continuously driven by live club state rather than pl
 
 ---
 
-## 4. Microphone Source (`mic-audio.js` -> `beat-listener.js`)
+## 4. External Music (`tab-audio.js` & `mic-audio.js` -> `beat-listener.js`)
 
-Phones cannot share a browser tab, so they can follow the music in the room:
+Both shared browser tabs on desktop (`tab-audio.js`) and room sound on phones (`mic-audio.js`) use the same beat tracker (full DSP and scoring specification in [beat-recognition-design.md](beat-recognition-design.md)):
 
-- **The synth stops** while the microphone is open; otherwise the club would follow its own speaker.
-- **Relative levels only.** Four bands (50 Hz to 9 kHz) are compared with their own recent quietest and loudest moments, so room volume and weak phone bass matter less.
-- **Tempo** (`75`–`170` BPM) is the interval that repeats over four beats and has a loud hit under every beat. It must be found twice in a row, about five seconds after listening starts. Very fast or slow music may be followed at half or double tempo.
+- **The synth stops** while an external source is active; otherwise the club would follow its own speaker.
+- **Relative levels + per-bin spectral flux.** Four bands (50 Hz to 9 kHz, plus per-bin positive dB rises down to 40 Hz) track transients even on heavily brickwall-compressed (`-6 LUFS`) YouTube or Spotify masters where overall band levels barely dip between kicks.
+- **Tempo** (`75`–`170` BPM) is the interval that repeats over four beats and has a loud hit under every beat. It must be found twice in a row. Very fast or slow music may be followed at half or double tempo.
+- **Two-second lookahead on shared tabs.** `tab-audio.js` delays audio and video by `2 s` so both arrive together, while `BeatListener` analyzes the un-delayed stream `2 s` ahead and projects its locked phase directly onto the audio timestamp currently reaching the speakers.
 - **The beat never jumps back.** Corrections only stretch or shorten the current beat.
-- **No clear beat** (speech, noise, silence): the lights keep the last steady tempo, and tapping Beat answers "Listening for the beat...".
-- **No delay.** The two-second buffer used for shared tabs only exists to match their video.
-- **Privacy:** nothing is recorded, played back or sent. The microphone closes when the page is hidden.
+- **No clear beat** (speech, noise, silence): the lights keep the last steady tempo, and tapping Beat answers "Listening for the beat..." until the first tempo lock.
+- **Privacy:** microphone sound is never recorded, played back or sent, and the microphone closes when the page is hidden.
