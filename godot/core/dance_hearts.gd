@@ -4,8 +4,8 @@ extends RefCounted
 # Schedules the pool of floating hearts emitted while dancing near a guest.
 
 const POOL_SIZE := 6
-const LIFETIME := 2.2
-const SPAWN_INTERVAL := 0.65
+const LIFETIME := 2.4
+const SPAWN_INTERVAL := 1.85
 const UNBORN := -100.0
 
 var _born: Array[float] = []

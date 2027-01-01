@@ -5,9 +5,10 @@ extends Node3D
 
 const HEART_SHADER := preload("res://shaders/dance_heart.gdshader")
 const SCREEN_MASK_SHADER := preload("res://shaders/screen_mask.gdshader")
-const HEART_SPAWN_HEIGHT := 1.92
-const HEART_FORWARD_OFFSET := 0.24
-const HEART_RISE := 0.72
+const HEART_SPAWN_HEIGHT := 1.90
+const HEART_FORWARD_OFFSET := 0.22
+const HEART_RISE := 0.58
+const HEART_BASE_SCALE := 0.17
 
 var _puffs: Array[Dictionary] = []
 var _drops: Array[MeshInstance3D] = []
@@ -174,7 +175,7 @@ func step_dance_hearts(
 		spawn_origin = base + dir * HEART_FORWARD_OFFSET
 	_heart_state.step_hearts(elapsed, partner_idx, spawn_origin)
 
-	var beat_sway := sin(beat * TAU) * 0.07
+	var beat_sway := sin(beat * TAU) * 0.045
 	for slot in range(DanceHearts.POOL_SIZE):
 		var heart: Dictionary = _hearts[slot]
 		var node: Node3D = heart["node"]
@@ -187,13 +188,13 @@ func step_dance_hearts(
 		var to_player := Vector3(player_pos.x - origin.x, 0.0, player_pos.z - origin.z)
 		var forward := to_player.normalized() if to_player.length_squared() > 0.001 else Vector3.BACK
 		var side := Vector3(-forward.z, 0.0, forward.x)
-		var lateral := sin(age * 4.2 + float(slot)) * 0.15 + beat_sway
+		var lateral := sin(age * 4.0 + float(slot)) * 0.10 + beat_sway
 		var envelope := smoothstep(0.0, 0.14, age) * (1.0 - smoothstep(0.76, 1.0, age))
-		var yaw := atan2(forward.x, forward.z) + sin(age * 5.0 + float(slot)) * 0.48
+		var yaw := atan2(forward.x, forward.z) + sin(age * 4.6 + float(slot)) * 0.42
 
-		node.position = origin + side * lateral + Vector3(0.0, age * HEART_RISE + pulse * 0.08, 0.0)
-		node.rotation = Vector3(sin(age * 3.4) * 0.18, yaw, sin(age * 4.0 + float(slot)) * 0.14)
-		node.scale = Vector3.ONE * (envelope * 0.38 * (1.0 + pulse * 0.24 + hit_glow * 0.10))
+		node.position = origin + side * lateral + Vector3(0.0, age * HEART_RISE + pulse * 0.05, 0.0)
+		node.rotation = Vector3(sin(age * 3.2) * 0.16, yaw, sin(age * 3.8 + float(slot)) * 0.12)
+		node.scale = Vector3.ONE * (envelope * HEART_BASE_SCALE * (1.0 + pulse * 0.16 + hit_glow * 0.08))
 		var mat: ShaderMaterial = heart["mat"]
 		mat.set_shader_parameter("pulse", pulse)
 		mat.set_shader_parameter("hit_glow", hit_glow)

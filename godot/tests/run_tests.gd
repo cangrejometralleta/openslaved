@@ -251,14 +251,17 @@ func test_dance_hearts_spawn_immediately_and_cycle_full_pool() -> void:
 	hearts.step_hearts(1.0, 3, spot)
 	assert_equal(hearts.is_alive(0, 1.0), true, "entering shared dance spawns first heart immediately")
 
-	for step in range(1, 6):
-		hearts.step_hearts(1.0 + float(step) * 0.65, 3, spot)
-	for slot in range(DanceHearts.POOL_SIZE):
-		assert_equal(hearts.is_alive(slot, 1.0 + float(slot) * 0.65 + 0.1), true, "pool cycles through every heart slot %d" % slot)
+	hearts.step_hearts(2.0, 3, spot)
+	assert_equal(hearts.is_alive(1, 2.0), false, "second heart waits for calmer 1.85s bar interval")
 
-	assert_equal(hearts.is_alive(0, 1.0 + DanceHearts.LIFETIME + 0.05), false, "heart expires after lifetime")
+	for step in range(1, 6):
+		hearts.step_hearts(1.0 + float(step) * 1.9, 3, spot)
+	for slot in range(DanceHearts.POOL_SIZE):
+		assert_equal(hearts.is_alive(slot, 1.0 + float(slot) * 1.9 + 0.1), true, "pool cycles through every heart slot %d" % slot)
+
+	assert_equal(hearts.is_alive(0, 3.45), false, "heart expires after 2.4s lifetime")
 	hearts.reset_hearts()
-	assert_equal(hearts.is_alive(5, 4.5), false, "reset clears all active hearts")
+	assert_equal(hearts.is_alive(5, 11.0), false, "reset clears all active hearts")
 
 
 func test_crystal_heart_mesh_has_28_outward_facets() -> void:
