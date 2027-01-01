@@ -20,6 +20,7 @@ func _init() -> void:
 	test_eye_blinks_only_while_watched()
 	test_eye_blink_chance_is_small()
 	test_heartbeat_pulses_grows_with_combo_and_sparks_on_hit()
+	test_heartbeat_deflates_smoothly_when_losing_beat()
 	test_dance_hearts_spawn_immediately_and_cycle_full_pool()
 	test_crystal_heart_mesh_has_28_outward_facets()
 	test_club_scenes_compile_cleanly()
@@ -212,6 +213,36 @@ func test_heartbeat_pulses_grows_with_combo_and_sparks_on_hit() -> void:
 	var sync_view := HeartbeatState.read_view(syncing, rhythm, 5.0, true)
 	assert_equal(sync_view["caption"], "SYNC...", "unready external source shows SYNC...")
 	assert_close(float(sync_view["pulse"]), 0.0, 0.001, "unready external source suppresses pulse")
+
+
+func test_heartbeat_deflates_smoothly_when_losing_beat() -> void:
+	var rhythm := RhythmState.new()
+	for beat in range(1, 31):
+		rhythm.tap_beat(float(beat), 135.0, float(beat) * 0.44)
+	assert_equal(rhythm.read_multiplier(), 4, "30 consecutive hits reach x4")
+
+	rhythm.tap_beat(31.5, 135.0, 14.0)
+	var at_miss := HeartbeatState.read_view(AudioFrame.build_internal_frame(31.5), rhythm, 14.0, true)
+	assert_equal(at_miss["multiplier"], 1, "miss resets multiplier to x1 immediately")
+	assert_close(float(at_miss["size_scale"]), 1.9, 0.001, "size does not collapse on the miss frame")
+	assert_close(float(at_miss["miss"]), 1.0, 0.001, "off-beat miss triggers stumble envelope")
+
+	var mid_deflate := HeartbeatState.read_view(AudioFrame.build_internal_frame(33.2), rhythm, 14.75, true)
+	var mid_scale := float(mid_deflate["size_scale"])
+	assert_equal(mid_scale > 1.35 and mid_scale < 1.55, true, "halfway through deflation size glides smoothly through mid tiers")
+	assert_equal(float(mid_deflate["deflating"]) > 0.3, true, "deflating flag stays active while exhaling")
+
+	var settled := HeartbeatState.read_view(AudioFrame.build_internal_frame(35.2), rhythm, 15.60, true)
+	assert_close(float(settled["size_scale"]), 1.0, 0.001, "heart settles smoothly back to x1 size")
+	assert_close(float(settled["miss"]), 0.0, 0.001, "stumble envelope clears after settling")
+
+	for beat in range(40, 61):
+		rhythm.tap_beat(float(beat), 135.0, float(beat) * 0.44)
+	var timeout_t := 60.0 * 0.44 + RhythmRules.ENERGY_DECAY_DELAY + 0.05
+	rhythm.decay_energy(timeout_t, 0.016)
+	var at_timeout := HeartbeatState.read_view(AudioFrame.build_internal_frame(63.0), rhythm, timeout_t, false)
+	assert_close(float(at_timeout["size_scale"]), 1.6, 0.001, "idle combo timeout also starts smooth deflation without jumping")
+	assert_close(float(at_timeout["miss"]), 0.0, 0.001, "idle combo timeout exhales calmly without miss shake")
 
 
 func test_dance_hearts_spawn_immediately_and_cycle_full_pool() -> void:

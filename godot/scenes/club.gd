@@ -150,7 +150,7 @@ func _physics_process(dt: float) -> void:
 	_guests.apply_risograph_chord(chord, hit_pulse)
 	var partner := _guests.find_nearest_dancer(_player.position) if _player.dancing else {}
 	var partner_idx := int(partner.get("index", -1))
-	var hit_glow := 1.0 - clampf((_elapsed - _rhythm.last_hit_time) / HeartbeatState.GLOW_DURATION, 0.0, 1.0)
+	var hit_glow := HeartbeatState.read_hit_glow(_rhythm, _elapsed)
 	_guests.update_all_guests(dt, _elapsed, frame.beat, hit_pulse, _player.position, _gentle_mode, partner_idx)
 	_interactions.step_visuals(dt, _elapsed, frame.beat, hit_pulse, bath_step, _player.position, partner, chord, hit_glow)
 	update_player_hands()

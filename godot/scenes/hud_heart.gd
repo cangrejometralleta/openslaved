@@ -8,6 +8,14 @@ const TIP_GAP := 10.0
 const CAMERA_DIST := 2.8
 const LABEL_FONT_SIZE := 13
 const IDLE_TEXT_COLOR := Color("#a9a497")
+const MISS_TEXT_COLOR := Color("#7d7888")
+const GROW_SMOOTH_SPEED := 8.5
+const DEFLATE_TRACK_SPEED := 14.0
+const MISS_BREATH_DIP := 0.055
+const MISS_HEAD_SHAKE := 0.36
+const MISS_NOD_PITCH := 0.24
+const DEFLATE_NOD_PITCH := 0.10
+const MISS_SHIVER_PX := 4.2
 
 const SHARD_DIRS: Array[Vector2] = [
 	Vector2(-0.84, -0.54),
@@ -21,11 +29,14 @@ const BEAM_ANGLES: Array[float] = [-2.45, -1.85, -1.28, -0.68, -2.92, -0.22]
 var _faces: Array[Dictionary] = []
 var _label: Label
 var _size_scale := 1.0
+var _target_scale := 1.0
 var _pulse_scale := 1.0
 var _pulse := 0.0
 var _beat := 0.0
 var _spark := 0.0
 var _hit_glow := 0.0
+var _miss := 0.0
+var _deflating := 0.0
 var _on_beat := false
 var _intense := false
 var _paper_col := Palette.ACCENT_CREAM
@@ -50,7 +61,10 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	if not is_visible_in_tree():
 		return
-	_spin += dt * (1.15 + _hit_glow * 1.45)
+	var rate := GROW_SMOOTH_SPEED if _target_scale > _size_scale else DEFLATE_TRACK_SPEED
+	_size_scale = lerpf(_size_scale, _target_scale, 1.0 - exp(-rate * dt))
+	var spin_speed := maxf(0.55, 1.15 + _hit_glow * 1.45 - _deflating * 0.35)
+	_spin += dt * spin_speed
 	queue_redraw()
 
 
@@ -60,12 +74,14 @@ func apply_backing_panel(panel: StyleBoxFlat) -> void:
 
 
 func update_heart(view: Dictionary, chord: Array, intense: bool, touch_mode: bool) -> void:
-	_size_scale = float(view["size_scale"])
+	_target_scale = float(view["size_scale"])
 	_pulse_scale = float(view["pulse_scale"])
 	_pulse = float(view["pulse"])
 	_beat = float(view["beat"])
 	_spark = float(view["spark"])
 	_hit_glow = float(view["hit_glow"])
+	_miss = float(view.get("miss", 0.0))
+	_deflating = float(view.get("deflating", 0.0))
 	_on_beat = bool(view["on_beat"])
 	_intense = intense
 
@@ -80,7 +96,13 @@ func update_heart(view: Dictionary, chord: Array, intense: bool, touch_mode: boo
 	var caption := TouchHints.translate_hint(raw_caption) if touch_mode else raw_caption
 	if _label.text != caption:
 		_label.text = caption
-	var text_col := _pop_col if (_hit_glow > 0.25 and _intense) else (Palette.ACCENT_CREAM if _on_beat else IDLE_TEXT_COLOR)
+	var text_col := IDLE_TEXT_COLOR
+	if _miss > 0.25:
+		text_col = MISS_TEXT_COLOR
+	elif _hit_glow > 0.25 and _intense:
+		text_col = _pop_col
+	elif _on_beat:
+		text_col = Palette.ACCENT_CREAM
 	_label.add_theme_color_override("font_color", text_col)
 	place_caption()
 	queue_redraw()
@@ -96,19 +118,24 @@ func place_caption() -> void:
 func _draw() -> void:
 	var label_h := _label.size.y if _label != null else 24.0
 	var tip_y := -label_h - TIP_GAP
-	var hit_punch := 1.0 + _spark * 0.12
+	var miss_prog := 1.0 - _miss
+	var miss_damped := sin(miss_prog * PI) * (1.0 - miss_prog * 0.55) if _miss > 0.001 else 0.0
+	var hit_punch := 1.0 + _spark * 0.12 - miss_damped * MISS_BREATH_DIP
 	var draw_scale := BASE_SCALE * _size_scale * _pulse_scale * hit_punch
-	var center := Vector2(0.0, tip_y - 0.58 * draw_scale)
+	var shiver_x := sin(miss_prog * TAU * 2.5) * miss_damped * MISS_SHIVER_PX
+	var center := Vector2(shiver_x, tip_y - 0.58 * draw_scale)
 
 	if _hit_glow > 0.02:
 		draw_background_beams(center, draw_scale)
 	if _spark > 0.02:
 		draw_poly_shards(center, draw_scale)
 
+	var shake_wave := sin(miss_prog * TAU * 2.0) * miss_damped
+	var exhale_nod := sin(clampf(_deflating * 1.4, 0.0, 1.0) * PI * 0.5) * DEFLATE_NOD_PITCH
 	var basis := Basis.from_euler(Vector3(
-		-0.12 - _pulse * 0.14 - _spark * 0.10,
-		sin(_spin) * 0.46,
-		sin(_spin * 0.65) * 0.07
+		-0.12 - _pulse * 0.14 - _spark * 0.10 - miss_damped * MISS_NOD_PITCH - exhale_nod,
+		sin(_spin) * 0.46 + shake_wave * MISS_HEAD_SHAKE,
+		sin(_spin * 0.65) * 0.07 + shake_wave * 0.14
 	))
 	var cam := Vector3(0.0, 0.0, CAMERA_DIST)
 	var glow_mix := smoothstep(0.0, 1.0, _hit_glow) * (0.94 if _intense else 0.72)
@@ -137,12 +164,14 @@ func _draw() -> void:
 				pb += tear
 				pc += tear
 
-		var mineral := HeartMesh.shade_facet(rn, _pulse)
+		var mineral := HeartMesh.shade_facet(rn, _pulse * (1.0 - miss_damped * 0.45))
 		var col := mineral
 		if glow_mix > 0.005:
 			var local_mid := (local_a + local_b + local_c) / 3.0
 			var club_lit := HeartMesh.shade_chord_facet(local_mid, rn, _pulse, _beat, _paper_col, _dancer_col, _bleed_col, _pop_col)
 			col = mineral.lerp(club_lit, glow_mix)
+		if miss_damped > 0.01:
+			col = col.darkened(miss_damped * 0.22)
 
 		visible_tris.append({
 			"z": mid.z,
@@ -151,6 +180,9 @@ func _draw() -> void:
 		})
 
 	visible_tris.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["z"]) < float(y["z"]))
+
+	if miss_damped > 0.04 and _hit_glow <= 0.06:
+		draw_miss_echo(visible_tris, miss_damped)
 
 	# Risograph chromatic misregistration ghosts (left bleed / right pop) like strobe_pass.gdshader!
 	if _hit_glow > 0.04:
@@ -171,6 +203,15 @@ func _draw() -> void:
 
 static func shift_tri(pts: PackedVector2Array, delta: Vector2) -> PackedVector2Array:
 	return PackedVector2Array([pts[0] + delta, pts[1] + delta, pts[2] + delta])
+
+
+func draw_miss_echo(visible_tris: Array[Dictionary], miss_damped: float) -> void:
+	var split := (2.5 + miss_damped * 5.5) * sqrt(_size_scale)
+	var echo_col := Color(0.45, 0.49, 0.58, miss_damped * 0.25)
+	for tri: Dictionary in visible_tris:
+		var pts: PackedVector2Array = tri["pts"]
+		draw_colored_polygon(shift_tri(pts, Vector2(-split, 0.8)), echo_col)
+		draw_colored_polygon(shift_tri(pts, Vector2(split, -0.8)), echo_col)
 
 
 static func project_point(v: Vector3, center: Vector2, draw_scale: float) -> Vector2:
